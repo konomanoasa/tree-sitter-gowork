@@ -1,0 +1,70 @@
+==================
+All five directives and a trailing comment keep source order
+==================
+go 1.27
+toolchain go1.27.5
+godebug a=b
+use ./m // local
+replace a => ../a
+---
+
+(go_work
+  (go_directive
+    version: (go_version
+      major: (decimal_digits)
+      minor: (decimal_digits)))
+  (toolchain_directive
+    name: (toolchain_name))
+  (godebug_directive
+    spec: (godebug_spec
+      key: (godebug_key)
+      value: (godebug_value)))
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text)))))
+  (comment
+    (comment_text))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (file_path
+        (identifier
+          (identifier_text))))))
+
+==================
+Module directives are unknown at the top level and ordinary paths in use blocks
+==================
+module m
+require
+use (
+  module
+  require
+)
+gode
+---
+
+(go_work
+  issue: (syntax_issue
+    (invalid_syntax
+      (unknown_directive)))
+  (identifier
+    (identifier_text))
+  issue: (syntax_issue
+    (invalid_syntax
+      (unknown_directive)))
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text))))
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text)))))
+  issue: (syntax_issue
+    (incomplete_syntax
+      (unknown_directive))))

@@ -1,0 +1,375 @@
+==================
+Replacement paths keep their role on each side of the arrow
+==================
+replace (
+  a => ../a
+  b v1 => c v1.1
+)
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (file_path
+        (identifier
+          (identifier_text))))
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_version: (version
+        (identifier
+          (identifier_text))))))
+
+==================
+A missing replacement ends at the comment and the next module still needs a version
+==================
+replace a => // missing
+replace b => example.com/c
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_replacement)))))
+  (comment
+    (comment_text))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (incomplete_syntax
+          (missing_version))))))
+
+==================
+A quoted directory retains the escape spelling that identifies it
+==================
+replace a => "\x2e/foo"
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (file_path
+        (interpreted_string
+          (numeric_escape
+            digits: (escape_digits))
+          (string_text))))))
+
+==================
+A directory at EOF can still become the source version
+==================
+replace => ../a
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      issue: (syntax_issue
+        (incomplete_syntax
+          (missing_module_path)))
+      new_path: (file_path
+        (identifier
+          (identifier_text))))))
+
+==================
+A drive prefix denotes a file and a comment can start immediately after an arrow
+==================
+replace a => C:foo
+replace b v1 =>// path
+replace c v2 =
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_replacement)))))
+  (comment
+    (comment_text))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (incomplete_syntax
+          (invalid_arrow))))))
+
+==================
+A joined arrow retains the target and reports the missing space
+==================
+replace a =>"../b"
+replace a v1 =>b v2
+replace "a"=> ../b
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_space)))
+      new_path: (file_path
+        (interpreted_string
+          (string_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_space)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_version: (version
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (interpreted_string
+          (string_text)))
+      new_path: (file_path
+        (identifier
+          (identifier_text))))))
+
+==================
+A directory accepts a bare name but the same module target needs a version
+==================
+use example.com/a
+replace a => example.com/a
+---
+
+(go_work
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (incomplete_syntax
+          (missing_version))))))
+
+==================
+An arrow joined to the old path is part of that word
+:cst
+==================
+replace a=> ../b
+---
+
+0:0  - 0:16   go_work
+0:0  - 0:16     replace_directive
+0:0  - 0:7        "replace"
+0:8  - 0:16       spec: replace_spec
+0:8  - 0:11         old_path: module_path
+0:8  - 0:11           identifier
+0:8  - 0:11             identifier_text `a=>`
+0:12 - 0:16         old_version: version
+0:12 - 0:16           identifier
+0:12 - 0:16             identifier_text `../b`
+0:16 - 0:16         issue: syntax_issue
+0:16 - 0:16           incomplete_syntax
+0:16 - 0:16             missing_arrow
+
+==================
+A directory cannot take a version and an unfinished arrow is recoverable
+==================
+replace a => ./b v1.0.0
+replace a =
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (incomplete_syntax
+          (invalid_arrow))))))
+
+==================
+A second arrow distinguishes a literal module path from an omitted path
+==================
+replace (
+  => => ./local
+  => "v1.0.0" => ../b
+  => ../a // =>
+)
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (file_path
+        (identifier
+          (identifier_text))))
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (interpreted_string
+          (string_text)))
+      new_path: (file_path
+        (identifier
+          (identifier_text))))
+    spec: (replace_spec
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_module_path)))
+      new_path: (file_path
+        (identifier
+          (identifier_text))))
+    (comment
+      (comment_text))))
+
+==================
+Misplaced block openers cannot supply replacement paths or versions
+==================
+replace a => ()
+replace a => b ( // open
+use ./m
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (comment
+    (comment_text))
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text))))))
+
+==================
+A parenthesis before a line comment is misplaced but a final slash is its version
+==================
+replace a => ( // open
+replace a => ( /
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (comment
+    (comment_text))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_version: (version
+        (identifier
+          (identifier_text))))))

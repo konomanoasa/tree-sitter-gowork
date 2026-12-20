@@ -1,0 +1,249 @@
+==================
+The Go version and the toolchain have independent spellings
+==================
+go 1.27.0
+toolchain go1.27.5
+go 1.26rc2
+toolchain default
+---
+
+(go_work
+  (go_directive
+    version: (go_version
+      major: (decimal_digits)
+      minor: (decimal_digits)
+      patch: (decimal_digits)))
+  (toolchain_directive
+    name: (toolchain_name))
+  (go_directive
+    version: (go_version
+      major: (decimal_digits)
+      minor: (decimal_digits)
+      (release_kind)
+      number: (decimal_digits)))
+  (toolchain_directive
+    name: (toolchain_name)))
+
+==================
+Quotes retain their contents in unquoted argument positions
+==================
+go "1.27.0"
+toolchain "go1.27.5"
+godebug "a=b"
+---
+
+(go_work
+  (go_directive
+    issue: (syntax_issue
+      (invalid_syntax
+        (quoted_argument
+          (interpreted_string
+            (string_text))))))
+  (toolchain_directive
+    issue: (syntax_issue
+      (invalid_syntax
+        (quoted_argument
+          (interpreted_string
+            (string_text))))))
+  (godebug_directive
+    spec: (godebug_spec
+      issue: (syntax_issue
+        (invalid_syntax
+          (quoted_argument
+            (interpreted_string
+              (string_text))))))))
+
+==================
+Invalid parts keep prior numbers and a toolchain prefix may still grow
+==================
+go 1.00
+go 1.2rc
+toolchain go2
+toolchain go
+---
+
+(go_work
+  (go_directive
+    version: (go_version
+      major: (decimal_digits)
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_go_version)))))
+  (go_directive
+    version: (go_version
+      major: (decimal_digits)
+      minor: (decimal_digits)
+      (release_kind)
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_release_number)))))
+  (toolchain_directive
+    issue: (syntax_issue
+      (invalid_syntax
+        (invalid_toolchain_name))))
+  (toolchain_directive
+    issue: (syntax_issue
+      (incomplete_syntax
+        (invalid_toolchain_name)))))
+
+==================
+Missing and surplus arguments stay on their own line
+==================
+go // version
+toolchain
+go 1.22 1.23
+toolchain default other
+godebug
+---
+
+(go_work
+  (go_directive
+    issue: (syntax_issue
+      (invalid_syntax
+        (missing_go_version))))
+  (comment
+    (comment_text))
+  (toolchain_directive
+    issue: (syntax_issue
+      (invalid_syntax
+        (missing_toolchain_name))))
+  (go_directive
+    version: (go_version
+      major: (decimal_digits)
+      minor: (decimal_digits))
+    issue: (syntax_issue
+      (invalid_syntax
+        (unexpected_argument
+          (identifier
+            (identifier_text))))))
+  (toolchain_directive
+    name: (toolchain_name)
+    issue: (syntax_issue
+      (invalid_syntax
+        (unexpected_argument
+          (identifier
+            (identifier_text))))))
+  (godebug_directive
+    issue: (syntax_issue
+      (incomplete_syntax
+        (missing_setting)))))
+
+==================
+Only the first equals sign separates the key and value
+==================
+godebug default=go1.27
+godebug (
+  x= // empty
+  =a=b
+  =
+  y =1
+  z= 2
+)
+godebug key
+---
+
+(go_work
+  (godebug_directive
+    spec: (godebug_spec
+      key: (godebug_key)
+      value: (godebug_value)))
+  (godebug_directive
+    spec: (godebug_spec
+      key: (godebug_key))
+    (comment
+      (comment_text))
+    spec: (godebug_spec
+      value: (godebug_value))
+    spec: (godebug_spec)
+    spec: (godebug_spec
+      key: (godebug_key)
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_equals)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text))))))
+    spec: (godebug_spec
+      key: (godebug_key)
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (godebug_directive
+    spec: (godebug_spec
+      key: (godebug_key)
+      issue: (syntax_issue
+        (incomplete_syntax
+          (missing_equals))))))
+
+==================
+An experimental suffix can have a leading zero and a toolchain may end in a dot
+==================
+go 1.27.0foo01
+toolchain go1.
+godebug a=b=c
+---
+
+(go_work
+  (go_directive
+    version: (go_version
+      major: (decimal_digits)
+      minor: (decimal_digits)
+      patch: (decimal_digits)
+      (release_kind)
+      number: (decimal_digits)))
+  (toolchain_directive
+    name: (toolchain_name))
+  (godebug_directive
+    spec: (godebug_spec
+      key: (godebug_key)
+      value: (godebug_value))))
+
+==================
+Newlines terminate missing version components while a patch can still grow at EOF
+==================
+go 1
+go 1.
+go 1.2.
+---
+
+(go_work
+  (go_directive
+    version: (go_version
+      major: (decimal_digits)
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_minor)))))
+  (go_directive
+    version: (go_version
+      major: (decimal_digits)
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_minor)))))
+  (go_directive
+    version: (go_version
+      major: (decimal_digits)
+      minor: (decimal_digits)
+      issue: (syntax_issue
+        (incomplete_syntax
+          (missing_patch))))))
+
+==================
+A quoted value damages only that part of the setting
+==================
+godebug a='b'
+godebug =
+---
+
+(go_work
+  (godebug_directive
+    spec: (godebug_spec
+      key: (godebug_key)
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_setting)))))
+  (godebug_directive
+    spec: (godebug_spec)))

@@ -1,0 +1,224 @@
+==================
+An empty workspace has no directives
+==================
+
+---
+
+(go_work)
+
+==================
+A directory retains its spelling and field ranges
+:cst
+==================
+use ./m
+---
+
+0:0 - 0:7   go_work
+0:0 - 0:7     use_directive
+0:0 - 0:3       "use"
+0:4 - 0:7       spec: use_spec
+0:4 - 0:7         path: file_path
+0:4 - 0:7           identifier
+0:4 - 0:7             identifier_text `./m`
+
+==================
+A comment starts immediately after the path
+==================
+use ./m// text
+---
+
+(go_work
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text)))))
+  (comment
+    (comment_text)))
+
+==================
+An absent path is incomplete at end of input
+==================
+use
+---
+
+(go_work
+  (use_directive
+    issue: (syntax_issue
+      (incomplete_syntax
+        (missing_file_path)))))
+
+==================
+Line boundaries end a missing path without consuming the following directive
+==================
+use
+use //x
+use /
+---
+
+(go_work
+  (use_directive
+    issue: (syntax_issue
+      (invalid_syntax
+        (missing_file_path))))
+  (use_directive
+    issue: (syntax_issue
+      (invalid_syntax
+        (missing_file_path))))
+  (comment
+    (comment_text))
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text))))))
+
+==================
+An extra path remains a separate argument
+==================
+use ./a ./b
+---
+
+(go_work
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text))))))))
+
+==================
+Only the final directive prefix can be completed
+==================
+module m
+us
+us
+---
+
+(go_work
+  issue: (syntax_issue
+    (invalid_syntax
+      (unknown_directive)))
+  (identifier
+    (identifier_text))
+  issue: (syntax_issue
+    (invalid_syntax
+      (unknown_directive)))
+  issue: (syntax_issue
+    (incomplete_syntax
+      (unknown_directive))))
+
+==================
+An empty block keeps both delimiters without a spec
+:cst
+==================
+use ()
+---
+
+0:0 - 0:6   go_work
+0:0 - 0:6     use_directive
+0:0 - 0:3       "use"
+0:4 - 0:5       "("
+0:5 - 0:6       ")"
+
+==================
+A block owns its comments and paths while a trailing comment belongs to the workspace
+==================
+use ( // open
+
+  replace
+  // next
+  "./m//x"// path
+) // closed
+---
+
+(go_work
+  (use_directive
+    (comment
+      (comment_text))
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text))))
+    (comment
+      (comment_text))
+    spec: (use_spec
+      path: (file_path
+        (interpreted_string
+          (string_text))))
+    (comment
+      (comment_text)))
+  (comment
+    (comment_text)))
+
+==================
+An unfinished quoted path ends at LF and a missing block close belongs to the directive
+==================
+use (
+  "a\q
+  ./b
+---
+
+(go_work
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (interpreted_string
+          (string_text)
+          issue: (syntax_issue
+            (invalid_syntax
+              (invalid_escape)))
+          issue: (syntax_issue
+            (invalid_syntax
+              (missing_quote))))))
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text))))
+    issue: (syntax_issue
+      (incomplete_syntax
+        (missing_block_close)))))
+
+==================
+Numeric escape digits keep their own field next to a truncated escape
+==================
+use "a\x2f\u0
+---
+
+(go_work
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (interpreted_string
+          (string_text)
+          (numeric_escape
+            digits: (escape_digits))
+          issue: (syntax_issue
+            (incomplete_syntax
+              (invalid_escape)))
+          issue: (syntax_issue
+            (incomplete_syntax
+              (missing_quote))))))))
+
+==================
+Backticks damage the identifier without discarding the path
+==================
+use `./m`
+---
+
+(go_work
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          issue: (syntax_issue
+            (invalid_syntax
+              (invalid_quote)))
+          (identifier_text)
+          issue: (syntax_issue
+            (invalid_syntax
+              (invalid_quote))))))))
