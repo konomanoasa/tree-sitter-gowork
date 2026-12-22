@@ -1,0 +1,10 @@
+prefix=@PREFIX@
+libdir=@LIBDIR@
+includedir=@INCLUDEDIR@
+
+Name: tree-sitter-gowork
+Description: @DESCRIPTION@
+URL: @HOMEPAGE_URL@
+Version: @VERSION@
+Libs: -L${libdir} -ltree-sitter-gowork
+Cflags: -I${includedir}
