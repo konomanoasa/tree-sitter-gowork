@@ -373,3 +373,194 @@ replace a => ( /
       new_version: (version
         (identifier
           (identifier_text))))))
+
+==================
+A lone equals sign is a version only before another word that starts with one
+==================
+replace a = // note
+replace a = b v1
+replace a = => b v1
+replace a =
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_arrow)))))
+  (comment
+    (comment_text))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_arrow)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_version: (version
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (incomplete_syntax
+          (invalid_arrow))))))
+
+==================
+An invalid arrow after a version covers its whole word
+:cst
+==================
+replace a v1 =b'c//d
+---
+
+0:0  - 0:20   go_work
+0:0  - 0:17     replace_directive
+0:0  - 0:7        "replace"
+0:8  - 0:17       spec: replace_spec
+0:8  - 0:9          old_path: module_path
+0:8  - 0:9            identifier
+0:8  - 0:9              identifier_text `a`
+0:10 - 0:12         old_version: version
+0:10 - 0:12           identifier
+0:10 - 0:12             identifier_text `v1`
+0:13 - 0:17         issue: syntax_issue
+0:13 - 0:17           invalid_syntax
+0:13 - 0:17             invalid_arrow `=b'c`
+0:17 - 0:20     comment
+0:17 - 0:19       "//"
+0:19 - 0:20       comment_text `d`
+
+==================
+Invalid characters between two arrows still spell the source version
+:cst
+==================
+replace => /*x => ./b
+---
+
+0:0  - 0:21   go_work
+0:0  - 0:21     replace_directive
+0:0  - 0:7        "replace"
+0:8  - 0:21       spec: replace_spec
+0:8  - 0:10         old_path: module_path
+0:8  - 0:10           identifier
+0:8  - 0:10             identifier_text `=>`
+0:11 - 0:14         old_version: version
+0:11 - 0:14           identifier
+0:11 - 0:13             issue: syntax_issue
+0:11 - 0:13               invalid_syntax
+0:11 - 0:13                 invalid_character `/*`
+0:13 - 0:14             identifier_text `x`
+0:15 - 0:17         "=>"
+0:18 - 0:21         new_path: file_path
+0:18 - 0:21           identifier
+0:18 - 0:21             identifier_text `./b`
+
+==================
+A parenthesis in a block is an argument but opens a misplaced block on a single line
+==================
+replace a ( // note
+replace (
+a (
+b => c (
+d => ( // note
+)
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (comment
+    (comment_text))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_arrow))))
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_version: (version
+        (identifier
+          (identifier_text))))
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_version))))
+    (comment
+      (comment_text))))
+
+==================
+A parenthesis before a final slash cannot supply an arrow
+:cst
+==================
+replace a ( /
+---
+
+0:0  - 0:13   go_work
+0:0  - 0:11     replace_directive
+0:0  - 0:7        "replace"
+0:8  - 0:11       spec: replace_spec
+0:8  - 0:9          old_path: module_path
+0:8  - 0:9            identifier
+0:8  - 0:9              identifier_text `a`
+0:10 - 0:11         issue: syntax_issue
+0:10 - 0:11           invalid_syntax
+0:10 - 0:11             unexpected_argument
+0:10 - 0:11               identifier
+0:10 - 0:11                 identifier_text `(`
+0:12 - 0:13     issue: syntax_issue
+0:12 - 0:13       incomplete_syntax
+0:12 - 0:13         comment_prefix `/`

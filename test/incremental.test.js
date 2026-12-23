@@ -423,6 +423,41 @@ test("Finishing a line comment preserves the completed argument before the first
   }
 });
 
+test("A final slash joins the word before it only when a letter follows", () => {
+  for (const [before, word] of [
+    ["use", "use/x"],
+    ["x y", "y/x"],
+    ["use ./m x", "x/x"],
+    ["go 1.27rc", "/x"],
+    ["go x", "x/x"],
+    ["toolchain go", "go/x"],
+    ["replace a v =", "=/x"],
+  ]) {
+    const startIndex = before.length + 1;
+    checkEdits(
+      `${before}/`,
+      [
+        { startIndex, insert: "x" },
+        { startIndex, deleteCount: 1, insert: "/" },
+        { startIndex, deleteCount: 1 },
+      ],
+      (root, source) => {
+        assert.equal(root.hasError, false, source);
+        const node = root.namedDescendantForIndex(before.length);
+        if (source.endsWith("x")) {
+          assert.equal(node.text, word, source);
+          return;
+        }
+        assert.deepEqual(
+          [node.type, node.text],
+          source.endsWith("//") ? ["comment", "//"] : ["comment_prefix", "/"],
+          source,
+        );
+      },
+    );
+  }
+});
+
 test("Editing an escape before a colon changes the target kind and the required version", () => {
   const initial = String.raw`replace m => "\x43:dir"`;
   const startIndex = initial.indexOf("x43");

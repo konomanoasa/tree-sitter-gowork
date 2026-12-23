@@ -247,3 +247,100 @@ godebug =
           (invalid_setting)))))
   (godebug_directive
     spec: (godebug_spec)))
+
+==================
+A block comment opener separates words and is invalid in the second
+:cst
+==================
+go 1.27/* note
+godebug a=/*b
+toolchain /*x
+---
+
+0:0  - 2:13   go_work
+0:0  - 0:14     go_directive
+0:0  - 0:2        "go"
+0:3  - 0:7        version: go_version
+0:3  - 0:4          major: decimal_digits `1`
+0:4  - 0:5          "."
+0:5  - 0:7          minor: decimal_digits `27`
+0:7  - 0:9        issue: syntax_issue
+0:7  - 0:9          invalid_syntax
+0:7  - 0:9            unexpected_argument
+0:7  - 0:9              identifier
+0:7  - 0:9                issue: syntax_issue
+0:7  - 0:9                  invalid_syntax
+0:7  - 0:9                    invalid_character `/*`
+0:10 - 0:14       issue: syntax_issue
+0:10 - 0:14         invalid_syntax
+0:10 - 0:14           unexpected_argument
+0:10 - 0:14             identifier
+0:10 - 0:14               identifier_text `note`
+1:0  - 1:13     godebug_directive
+1:0  - 1:7        "godebug"
+1:8  - 1:13       spec: godebug_spec
+1:8  - 1:9          key: godebug_key `a`
+1:9  - 1:10         "="
+1:10 - 1:13         issue: syntax_issue
+1:10 - 1:13           invalid_syntax
+1:10 - 1:13             unexpected_argument
+1:10 - 1:13               identifier
+1:10 - 1:12                 issue: syntax_issue
+1:10 - 1:12                   invalid_syntax
+1:10 - 1:12                     invalid_character `/*`
+1:12 - 1:13                 identifier_text `b`
+2:0  - 2:13     toolchain_directive
+2:0  - 2:9        "toolchain"
+2:10 - 2:12       issue: syntax_issue
+2:10 - 2:12         invalid_syntax
+2:10 - 2:12           invalid_character `/*`
+2:12 - 2:13       identifier_text `x`
+
+==================
+Quotes invalidate only the key or the value that contains them
+==================
+godebug 'a'=b
+godebug a="b"
+godebug 'a'
+---
+
+(go_work
+  (godebug_directive
+    spec: (godebug_spec
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_setting)))
+      value: (godebug_value)))
+  (godebug_directive
+    spec: (godebug_spec
+      key: (godebug_key)
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_setting)))))
+  (godebug_directive
+    spec: (godebug_spec
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_setting)))
+      issue: (syntax_issue
+        (incomplete_syntax
+          (missing_equals))))))
+
+==================
+A slash after an unfinished version can only start a comment
+:cst
+==================
+go 1/
+---
+
+0:0 - 0:5   go_work
+0:0 - 0:4     go_directive
+0:0 - 0:2       "go"
+0:3 - 0:4       version: go_version
+0:3 - 0:4         major: decimal_digits `1`
+0:4 - 0:4         issue: syntax_issue
+0:4 - 0:4           invalid_syntax
+0:4 - 0:4             missing_minor
+0:4 - 0:5     issue: syntax_issue
+0:4 - 0:5       incomplete_syntax
+0:4 - 0:5         comment_prefix `/`

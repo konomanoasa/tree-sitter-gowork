@@ -68,6 +68,13 @@ static void numeric_escape_leaves_the_digits_for_the_grammar(void) {
   assert(mock.offset == 4);
 }
 
+static void a_position_without_words_never_reads_the_rest_of_the_line(void) {
+  MockLexer mock = source(L"6d\\x6d\\x6d");
+  bool valid[TOKEN_COUNT] = {[SPACE] = true};
+  assert(!tree_sitter_gowork_external_scanner_scan(NULL, &mock.lexer, valid));
+  assert(mock.offset <= 1);
+}
+
 static void missing_path_can_only_be_emitted_before_the_argument(void) {
   MockLexer mock = source(L"");
   bool valid[TOKEN_COUNT] = {
@@ -151,9 +158,11 @@ static void empty_setting_value_ends_before_spaces_and_comments(void) {
 static void a_control_run_stops_at_the_setting_delimiter(void) {
   MockLexer mock = source(L"\x01\x02=x");
   bool valid[TOKEN_COUNT] = {
+    [IDENTIFIER_TEXT] = true,
     [INVALID_CHARACTER] = true,
     [INVALID_SETTING] = true,
-    [GODEBUG_KEY] = true
+    [GODEBUG_KEY] = true,
+    [EQUALS] = true
   };
   assert(tree_sitter_gowork_external_scanner_scan(NULL, &mock.lexer, valid));
   assert(mock.lexer.result_symbol == INVALID_CHARACTER);
@@ -165,6 +174,7 @@ int main(void) {
   comment_lookahead_leaves_both_slashes_for_the_comment();
   a_final_slash_is_a_path_in_an_argument_slot();
   numeric_escape_leaves_the_digits_for_the_grammar();
+  a_position_without_words_never_reads_the_rest_of_the_line();
   missing_path_can_only_be_emitted_before_the_argument();
   word_lookahead_distinguishes_split_and_isolated_surrogates();
   error_recovery_never_inserts_a_zero_width_token();

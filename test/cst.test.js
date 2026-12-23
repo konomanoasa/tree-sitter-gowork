@@ -133,6 +133,37 @@ test("Every directive follows the declared fields, cardinality and child types i
   }
 });
 
+test("A field lookup returns a direct child, never one nested in a spec or comment", () => {
+  const metadata = JSON.parse(
+    readFileSync(new URL("../src/node-types.json", import.meta.url), "utf8"),
+  );
+  const fields = new Set(
+    metadata.flatMap(({ fields = {} }) => Object.keys(fields)),
+  );
+  const parser = createParser();
+  function checkNode(node, source) {
+    for (const field of fields) {
+      const index = node.children.findIndex(
+        (_, i) => node.fieldNameForChild(i) === field,
+      );
+      assert.equal(
+        node.childForFieldName(field)?.id,
+        node.children[index]?.id,
+        `${node.type}.${field} in ${JSON.stringify(source)}`,
+      );
+    }
+    for (const child of node.children) checkNode(child, source);
+  }
+  for (const source of [
+    "// \ud800",
+    "use m // \ud800\nx",
+    "use ( // \ud800\n a b\n",
+    "use (\n a // \ud800\n",
+    "replace (\n a =\n b v1 => c v2 x\n)",
+  ])
+    checkNode(parser.parse(source).rootNode, source);
+});
+
 test("A surrogate pair split across buffers keeps one word, setting or text leaf", () => {
   const parser = createParser();
   for (const [source, type, text] of [
@@ -195,11 +226,14 @@ test("Decoding errors stop before a valid pair and remain distinct from nonprint
 });
 
 test("An escape stops before a decoding error but consumes an entire split character", () => {
-  for (const [input, kind, expected] of [
-    ["\\😀", "invalid_escape", "\\😀"],
-    ["\\u0😀", "invalid_escape", "\\u0"],
-    ["\\\ud800", "escape_prefix", "\\"],
-    ["\\u0\ud800", "escape_prefix", "\\u0"],
+  for (const [input, kind, expected, damage] of [
+    ["\\😀", "invalid_escape", "\\😀", ""],
+    ["\\u0😀", "invalid_escape", "\\u0", ""],
+    ["\\\ud800", "escape_prefix", "\\", "\ud800"],
+    ["\\u0\ud800", "escape_prefix", "\\u0", "\ud800"],
+    ["\\3\ud800", "escape_prefix", "\\3", "\ud800"],
+    ["\\4\ud800", "invalid_escape", "\\4", "\ud800"],
+    ["\\ud8\ud800", "invalid_escape", "\\ud8", "\ud800"],
   ]) {
     const source = `use "a${input}b"`;
     const bufferSize = source.search(/[\ud800-\udbff]/) + 2;
@@ -211,8 +245,11 @@ test("An escape stops before a decoding error but consumes an entire split chara
       source,
     );
     assert.deepEqual(
-      root.descendantsOfType("invalid_encoding").map((node) => node.text),
-      kind === "escape_prefix" ? ["\ud800"] : [],
+      root
+        .descendantsOfType("invalid_encoding")
+        .map((node) => node.text)
+        .join(),
+      damage,
       source,
     );
   }
@@ -376,5 +413,124 @@ test("A drive path remains a file while the missing source can still be supplied
     const outcome = spec?.childForFieldName("issue")?.firstNamedChild;
     assert.equal(outcome?.type, "incomplete_syntax", source);
     assert.equal(outcome?.firstNamedChild?.type, "missing_module_path", source);
+  }
+});
+
+test("A word with an undecodable character keeps its readable pieces and quotes apart", () => {
+  const parser = createParser();
+  function leaves(node) {
+    if (node.childCount > 0) return node.children.flatMap(leaves);
+    return node.isNamed ? [`${node.type} ${node.text}`] : [];
+  }
+  for (const [source, ...expected] of [
+    [
+      "u'\ud800se m",
+      "identifier_text u",
+      "invalid_quote '",
+      "invalid_encoding \ud800",
+      "identifier_text se",
+      "identifier_text m",
+    ],
+    [
+      "go '1\ud800",
+      "invalid_quote '",
+      "identifier_text 1",
+      "invalid_encoding \ud800",
+    ],
+    [
+      "go 1'\ud800",
+      "decimal_digits 1",
+      "invalid_quote '",
+      "invalid_encoding \ud800",
+    ],
+    [
+      "toolchain go1.\ud800'x'",
+      "identifier_text go1.",
+      "invalid_encoding \ud800",
+      "identifier_text 'x'",
+    ],
+    [
+      "godebug a'\ud800=b",
+      "identifier_text a",
+      "invalid_quote '",
+      "invalid_encoding \ud800",
+      "godebug_value b",
+    ],
+    [
+      "godebug a\ud800",
+      "identifier_text a",
+      "invalid_encoding \ud800",
+      "missing_equals ",
+    ],
+    [
+      "replace a v =\ud800",
+      "identifier_text a",
+      "identifier_text v",
+      "missing_arrow ",
+      "identifier_text =",
+      "invalid_encoding \ud800",
+    ],
+  ])
+    assert.deepEqual(leaves(parser.parse(source).rootNode), expected, source);
+});
+
+test("A dot before an undecodable character does not name a directory", () => {
+  const parser = createParser();
+  for (const [path, kind] of [
+    [".\ud800", "module_path"],
+    ["..\ud800", "module_path"],
+    ['".\ud800"', "module_path"],
+    ["./\ud800", "file_path"],
+  ]) {
+    const source = `replace a => ${path}\nuse m`;
+    const spec = parser
+      .parse(source)
+      .rootNode.firstNamedChild?.childForFieldName("spec");
+    assert.equal(spec?.childForFieldName("new_path")?.type, kind, source);
+    assert.equal(
+      spec?.descendantsOfType("missing_version").length,
+      kind === "module_path" ? 1 : 0,
+      source,
+    );
+  }
+});
+
+test("A slash at the end of the file joins an argument but no other word", () => {
+  const parser = createParser();
+  for (const source of [
+    "use/",
+    "us/",
+    "x y/",
+    "use m x/",
+    "go /",
+    "go 1.27/",
+    "go 1.27rc/",
+    "go x/",
+    "toolchain go/",
+    "toolchain default/",
+    "replace a v =/",
+    "replace a v x/",
+  ]) {
+    const last = parser.parse(source).rootNode.lastNamedChild;
+    assert.equal(last?.startIndex, source.length - 1, source);
+    assert.equal(last?.firstNamedChild?.type, "incomplete_syntax", source);
+    assert.equal(
+      last?.firstNamedChild?.firstNamedChild?.type,
+      "comment_prefix",
+      source,
+    );
+  }
+  for (const [source, word] of [
+    ["use m/", "m/"],
+    ["replace a =/", "=/"],
+    ["replace a => b/", "b/"],
+    ["toolchain go1.27/", "go1.27/"],
+    ["godebug a/", "a/"],
+    ["godebug a=b/", "b/"],
+  ]) {
+    const root = parser.parse(source).rootNode;
+    assert.equal(root.descendantsOfType("comment_prefix").length, 0, source);
+    const last = root.namedDescendantForIndex(source.length - 1);
+    assert.equal(last.text, word, source);
   }
 });

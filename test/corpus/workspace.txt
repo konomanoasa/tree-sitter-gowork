@@ -68,3 +68,41 @@ gode
   issue: (syntax_issue
     (incomplete_syntax
       (unknown_directive))))
+
+==================
+A quoted directive name keeps its string and the words after it
+==================
+"use" ./a
+use ./b
+---
+
+(go_work
+  issue: (syntax_issue
+    (invalid_syntax
+      (unknown_directive
+        (interpreted_string
+          (string_text)))))
+  (identifier
+    (identifier_text))
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text))))))
+
+==================
+A slash after a directive name at the end of the file can only start a comment
+:cst
+==================
+use/
+---
+
+0:0 - 0:4   go_work
+0:0 - 0:3     use_directive
+0:0 - 0:3       "use"
+0:3 - 0:3       issue: syntax_issue
+0:3 - 0:3         invalid_syntax
+0:3 - 0:3           missing_file_path
+0:3 - 0:4     issue: syntax_issue
+0:3 - 0:4       incomplete_syntax
+0:3 - 0:4         comment_prefix `/`
