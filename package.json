@@ -1,6 +1,6 @@
 {
   "name": "@konomanoasa/tree-sitter-gowork",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Tree-sitter grammar for gowork.",
   "license": "MIT",
   "repository": "git+https://github.com/konomanoasa/tree-sitter-gowork.git",
