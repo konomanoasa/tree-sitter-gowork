@@ -166,7 +166,6 @@ static enum Token escape(TSLexer *lexer, int32_t *decoded) {
   mark(lexer, decoded);
   if (impossible) return INVALID_ESCAPE;
   if (lexer->eof(lexer)) return UNFINISHED_INVALID_ESCAPE;
-  if (lexer->lookahead >= 0 && lexer->lookahead < 128) return INVALID_ESCAPE;
   return take_code_point(lexer) == -1 ? ESCAPE_PREFIX : INVALID_ESCAPE;
 }
 
@@ -225,26 +224,43 @@ static enum Token replacement(TSLexer *lexer) {
   return letter && c == ':' ? LOCAL : REMOTE;
 }
 
-static bool opens_block(TSLexer *lexer, bool eof, bool slash) {
+static bool skip_close(TSLexer *lexer) {
   skip_blanks(lexer);
+  if (lexer->lookahead != ')') return false;
+  advance(lexer);
+  skip_blanks(lexer);
+  return true;
+}
+
+static bool ends_line(TSLexer *lexer, bool eof, bool slash) {
   if (lexer->eof(lexer)) return eof;
-  if (lexer->lookahead == '\n' || lexer->lookahead == ')') return true;
+  if (lexer->lookahead == '\n') return true;
   if (lexer->lookahead != '/') return false;
   advance(lexer);
   return lexer->eof(lexer) ? slash : lexer->lookahead == '/';
 }
 
 static enum Token open_parenthesis(TSLexer *lexer, const bool *valid) {
-  if (valid[BLOCK_OPEN]) {
-    take(lexer, BLOCK_OPEN);
-    return opens_block(lexer, true, true) ? BLOCK_OPEN : PUNCTUATION_WORD;
+  take(lexer, PUNCTUATION_WORD);
+  const bool pending = valid[LITERAL_VERSION] && !valid[MISSING_VERSION];
+  const bool target = !skip_close(lexer) && valid[LOCAL];
+  if (ends_line(lexer, !pending && !target, !target))
+    return valid[BLOCK_OPEN] ? BLOCK_OPEN : STRAY_OPEN;
+  return PUNCTUATION_WORD;
+}
+
+static void skip_word(TSLexer *lexer, bool first) {
+  if (first && lexer->lookahead == '"') {
+    advance(lexer);
+    while (argument_character(lexer, true) != argument_end) {
+    }
+    if (!line_end(lexer)) advance(lexer);
+  } else if (first && punctuation(lexer->lookahead)) {
+    advance(lexer);
+  } else {
+    while (take_character(lexer, first, false) != none) first = false;
   }
-  const bool arrow = valid[ARROW] && !valid[LITERAL_VERSION];
-  advance(lexer);
-  if (opens_block(lexer, arrow || valid[MISSING_VERSION], !valid[REMOTE]))
-    return MISPLACED_OPEN;
-  if (arrow) return MISSING_ARROW;
-  return valid[REMOTE] ? REMOTE : LITERAL_VERSION;
+  skip_blanks(lexer);
 }
 
 static bool take_arrow_start(TSLexer *lexer) {
@@ -256,47 +272,48 @@ static bool take_arrow_start(TSLexer *lexer) {
 static enum Token leading_arrow(TSLexer *lexer) {
   if (lexer->lookahead == '/') return OMITTED_PATH;
   skip_blanks(lexer);
-  const int32_t c = lexer->lookahead;
-  if (c == '"') {
-    advance(lexer);
-    while (argument_character(lexer, true) != argument_end) {
-    }
-    if (!line_end(lexer)) advance(lexer);
-  } else if (punctuation(c)) {
-    advance(lexer);
-  } else {
-    if (take_arrow_start(lexer)) return LITERAL_PATH;
-    bool first = c != '=';
-    while (take_character(lexer, first, false) != none) first = false;
-    if (lexer->lookahead == '/') return OMITTED_PATH;
-  }
-  skip_blanks(lexer);
+  const bool first = lexer->lookahead != '=';
+  if (take_arrow_start(lexer)) return LITERAL_PATH;
+  skip_word(lexer, first);
   if (take_arrow_start(lexer)) return LITERAL_PATH;
   return lexer->eof(lexer) ? UNFINISHED_OMITTED_PATH : OMITTED_PATH;
 }
 
-static enum Token equals_sign(TSLexer *lexer, const bool *valid) {
-  if (take_arrow_start(lexer)) {
-    advance(lexer);
-    if (valid[ARROW]) lexer->mark_end(lexer);
-    const bool alone = take_character(lexer, false, false) == none;
-    if (valid[ARROW]) return alone ? ARROW : JOINED_ARROW;
-    return alone ? leading_arrow(lexer) : LITERAL_PATH;
-  }
-  if (!valid[ARROW]) return LITERAL_PATH;
-  if (valid[LITERAL_VERSION]) {
-    if (take_character(lexer, false, false) != none) return LITERAL_VERSION;
-    skip_blanks(lexer);
-    if (lexer->lookahead == '=') return LITERAL_VERSION;
-    return lexer->eof(lexer) ? UNFINISHED_INVALID_ARROW : INVALID_ARROW;
-  }
-  if (lexer->eof(lexer)) return UNFINISHED_INVALID_ARROW;
+static enum Token joined_word(TSLexer *lexer) {
+  skip_word(lexer, false);
+  if (take_arrow_start(lexer)) return LITERAL_VERSION;
+  return lexer->eof(lexer) ? UNFINISHED_OMITTED_VERSION : OMITTED_VERSION;
+}
+
+static enum Token incomplete_arrow(TSLexer *lexer, bool version) {
+  lexer->mark_end(lexer);
+  bool eof = lexer->eof(lexer);
+  bool alone = true;
+  bool text = true;
   enum Token piece;
-  do {
-    piece = take_character(lexer, false, true);
-    if (damaged(piece)) return MISSING_ARROW;
-  } while (piece != none);
-  return INVALID_ARROW;
+  while ((piece = take_character(lexer, false, !version)) != none) {
+    alone = false;
+    text = text && piece == IDENTIFIER_TEXT;
+    if (text) lexer->mark_end(lexer);
+    if (damaged(piece)) return IDENTIFIER_TEXT;
+  }
+  if (version && !alone) return IDENTIFIER_TEXT;
+  skip_blanks(lexer);
+  if (lexer->lookahead == '=') return IDENTIFIER_TEXT;
+  if (version) eof = lexer->eof(lexer);
+  return eof ? UNFINISHED_INVALID_ARROW : INVALID_ARROW;
+}
+
+static enum Token equals_sign(TSLexer *lexer, const bool *valid) {
+  if (!take_arrow_start(lexer))
+    return valid[ARROW] ? incomplete_arrow(lexer, valid[LITERAL_VERSION])
+                        : LITERAL_PATH;
+  advance(lexer);
+  if (valid[LITERAL_VERSION] && !delimiter(lexer)) return joined_word(lexer);
+  if (valid[ARROW]) lexer->mark_end(lexer);
+  const bool alone = take_character(lexer, false, false) == none;
+  if (!valid[ARROW]) return alone ? leading_arrow(lexer) : LITERAL_PATH;
+  return alone || !valid[JOINED_ARROW] ? ARROW : JOINED_ARROW;
 }
 
 static enum Token keyword(const char *text, size_t length, bool eof) {
@@ -342,8 +359,7 @@ static enum Token version_part(TSLexer *lexer, const bool *valid) {
   const enum Token number = valid[GO_MAJOR] ? GO_MAJOR
     : valid[GO_COMPONENT]                   ? GO_COMPONENT
                                             : RELEASE_NUMBER;
-  if (!decimal_digit(c) || !valid[number] || (c == '0' && valid[GO_MAJOR]))
-    return none;
+  if (!decimal_digit(c) || (c == '0' && valid[GO_MAJOR])) return none;
   advance(lexer);
   if (c == '0' && valid[GO_COMPONENT] && decimal_digit(lexer->lookahead))
     return none;
@@ -362,7 +378,9 @@ static enum Token word(TSLexer *lexer, const bool *valid, bool inside) {
     valid[TOOLCHAIN_NAME] ||
     valid[INVALID_SETTING];
   const bool readable = valid[IDENTIFIER_TEXT] || valid[WORD_REST];
+  const bool extra = valid[ARROW] && !valid[LITERAL_VERSION];
   const bool stray = !readable ||
+    extra ||
     valid[STRAY_END] ||
     valid[COMMENT_PREFIX] ||
     valid[INVALID_GO_VERSION] ||
@@ -398,16 +416,16 @@ static enum Token word(TSLexer *lexer, const bool *valid, bool inside) {
       lexer->mark_end(lexer);
       return COMMENT_PREFIX;
     }
-    return final_slash && valid[STRAY_END] ? STRAY_END : boundary(valid, false);
+    return final_slash && valid[STRAY_END]
+      ? STRAY_END
+      : boundary(valid, final_slash && extra);
   }
   if (!classified || damaged(piece)) return piece;
-  const bool quoted = mixed || piece == INVALID_QUOTE;
   const bool eof = lexer->eof(lexer) && c != '/';
-  if (valid[UNKNOWN_DIRECTIVE])
-    return quoted ? UNKNOWN_DIRECTIVE : keyword(text, length, eof);
+  if (valid[UNKNOWN_DIRECTIVE]) return keyword(text, length, eof);
   if (valid[TOOLCHAIN_NAME]) return toolchain(text, length, eof);
   if (valid[INVALID_GO_VERSION]) return INVALID_GO_VERSION;
-  if (quoted) return INVALID_SETTING;
+  if (mixed || piece == INVALID_QUOTE) return INVALID_SETTING;
   return valid[GODEBUG_KEY] ? GODEBUG_KEY : GODEBUG_VALUE;
 }
 
@@ -424,16 +442,18 @@ static enum Token scan_token(TSLexer *lexer, const bool *valid) {
     lexer->mark_end(lexer);
     return SPACE;
   }
-  if (valid[OMITTED_SPACE]) return OMITTED_SPACE;
+  if (valid[OMITTED_SPACE])
+    return valid[UNFINISHED_OMITTED_SPACE] && c != '"'
+      ? UNFINISHED_OMITTED_SPACE
+      : OMITTED_SPACE;
   if (c == ')' && valid[BLOCK_CLOSE]) return take(lexer, BLOCK_CLOSE);
-  if (c == '(' && (valid[BLOCK_OPEN] || valid[MISPLACED_OPEN]))
+  if (c == '(' && (valid[BLOCK_OPEN] || valid[STRAY_OPEN]))
     return open_parenthesis(lexer, valid);
   if (valid[LOCAL]) return replacement(lexer);
   if (c == '=') {
     if (valid[EQUALS]) return take(lexer, EQUALS);
     if (valid[ARROW] || valid[OMITTED_PATH]) return equals_sign(lexer, valid);
   }
-  if (valid[ARROW] && !valid[LITERAL_VERSION]) return MISSING_ARROW;
   if (punctuation(c)) return take(lexer, PUNCTUATION_WORD);
   if (c == '"' && !inside) return none;
   return word(lexer, valid, inside);

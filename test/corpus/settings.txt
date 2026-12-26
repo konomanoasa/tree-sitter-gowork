@@ -56,6 +56,7 @@ godebug "a=b"
 ==================
 Invalid parts keep prior numbers and a toolchain prefix may still grow
 ==================
+go 0.1
 go 1.00
 go 1.2rc
 toolchain go2
@@ -63,6 +64,10 @@ toolchain go
 ---
 
 (go_work
+  (go_directive
+    issue: (syntax_issue
+      (invalid_syntax
+        (invalid_go_version))))
   (go_directive
     version: (go_version
       major: (decimal_digits)
@@ -182,7 +187,7 @@ godebug key
 ==================
 An experimental suffix can have a leading zero and a toolchain may end in a dot
 ==================
-go 1.27.0foo01
+go 9.19.9az09
 toolchain go1.
 godebug a=b=c
 ---
@@ -300,11 +305,18 @@ toolchain /*x
 Quotes invalidate only the key or the value that contains them
 ==================
 godebug 'a'=b
+godebug '=b
 godebug a="b"
-godebug 'a'
+godebug a'b
 ---
 
 (go_work
+  (godebug_directive
+    spec: (godebug_spec
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_setting)))
+      value: (godebug_value)))
   (godebug_directive
     spec: (godebug_spec
       issue: (syntax_issue

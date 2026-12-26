@@ -43,6 +43,7 @@ test("UTF-8 and UTF-16 trees agree on fields, hierarchy and byte ranges includin
 test("A quoted directory keeps delimiters, escape introducers and digits", () => {
   const source = String.raw`use "m\\\x6d\155\u006d\U0000006d"`;
   const tree = createParser().parse(source);
+  assert.equal(tree.rootNode.hasError, false);
   const parts = [];
   function visit(node) {
     if (node.childCount === 0) parts.push(node.text);
@@ -213,11 +214,11 @@ test("Decoding errors stop before a valid pair and remain distinct from nonprint
       source,
     );
   }
-  const source = "use a\u0001\u{f0000}😀b";
-  const root = parser.parse(source, null, { bufferSize: 8 }).rootNode;
+  const source = "use a\u0001\u007f\u{f0000}😀b";
+  const root = parser.parse(source, null, { bufferSize: 9 }).rootNode;
   assert.deepEqual(
     root.descendantsOfType("invalid_character").map((node) => node.text),
-    ["\u0001\u{f0000}"],
+    ["\u0001\u007f\u{f0000}"],
   );
   assert.deepEqual(
     root.descendantsOfType("identifier_text").map((node) => node.text),
@@ -340,39 +341,50 @@ test("A decoding failure in a debug key leaves the assignment and its value inta
   assert.doesNotMatch(output, /unexpected_argument|missing_equals/);
 });
 
-test("Numeric escapes distinguish a completable prefix from an out-of-range value", () => {
+test("Numeric escapes distinguish a completable prefix from an impossible digit or value", () => {
   const parser = createParser();
-  for (const [spelling, outcome] of [
+  for (const [spelling, outcome, read = spelling] of [
+    ["\\000", null],
     ["\\377", null],
-    ["\\U0010ffff", null],
+    ["\\x09", null],
+    ["\\xaf", null],
+    ["\\xAF", null],
     ["\\uD7ff", null],
     ["\\uE000", null],
-    ["\\400", "invalid_syntax"],
-    ["\\U00110000", "invalid_syntax"],
-    ["\\uD800", "invalid_syntax"],
+    ["\\U0010ffff", null],
+    ["\\", "incomplete_syntax"],
     ["\\37", "incomplete_syntax"],
-    ["\\40", "invalid_syntax"],
     ["\\uD7", "incomplete_syntax"],
-    ["\\uD8", "invalid_syntax"],
     ["\\U0010", "incomplete_syntax"],
+    ["\\18", "invalid_syntax", "\\1"],
+    ["\\xg", "invalid_syntax", "\\x"],
+    ["\\40", "invalid_syntax"],
+    ["\\400", "invalid_syntax"],
+    ["\\777", "invalid_syntax"],
+    ["\\uD8", "invalid_syntax"],
+    ["\\uD800", "invalid_syntax"],
+    ["\\uDFFF", "invalid_syntax"],
     ["\\U0011", "invalid_syntax"],
+    ["\\U00110000", "invalid_syntax"],
   ]) {
-    const input = `use "${spelling}`;
-    const root = parser.parse(input).rootNode;
-    assert.equal(root.hasError, false, input);
-    assert.deepEqual(
-      root
-        .descendantsOfType("invalid_escape")
-        .map((node) => [node.parent?.type, node.text]),
-      outcome ? [[outcome, spelling]] : [],
-      input,
-    );
-    assert.deepEqual(
-      root.descendantsOfType("numeric_escape").map((node) => node.text),
-      outcome ? [] : [spelling],
-      input,
-    );
-    assert.equal(root.descendantsOfType("missing_quote").length, 1, input);
+    for (const end of ["", "\n"]) {
+      const input = `use "${spelling}${end}`;
+      const root = parser.parse(input).rootNode;
+      assert.equal(root.hasError, false, input);
+      assert.deepEqual(
+        root
+          .descendantsOfType("invalid_escape")
+          .map((node) => [node.parent?.type, node.text]),
+        outcome ? [[end ? "invalid_syntax" : outcome, read]] : [],
+        input,
+      );
+      assert.deepEqual(
+        root.descendantsOfType("numeric_escape").map((node) => node.text),
+        outcome ? [] : [spelling],
+        input,
+      );
+      assert.equal(root.descendantsOfType("missing_quote").length, 1, input);
+    }
   }
 });
 
@@ -466,17 +478,24 @@ test("A word with an undecodable character keeps its readable pieces and quotes 
       "replace a v =\ud800",
       "identifier_text a",
       "identifier_text v",
-      "missing_arrow ",
       "identifier_text =",
       "invalid_encoding \ud800",
+      "missing_arrow ",
     ],
   ])
     assert.deepEqual(leaves(parser.parse(source).rootNode), expected, source);
 });
 
-test("A dot before an undecodable character does not name a directory", () => {
+test("Only a drive letter, a separator or a complete dot name denotes a directory", () => {
   const parser = createParser();
   for (const [path, kind] of [
+    ["a:b", "file_path"],
+    ["z:b", "file_path"],
+    ["A:b", "file_path"],
+    ["Z:b", "file_path"],
+    ["@:b", "module_path"],
+    ['"\\\\b"', "file_path"],
+    ['".\\\\b"', "file_path"],
     [".\ud800", "module_path"],
     ["..\ud800", "module_path"],
     ['".\ud800"', "module_path"],
@@ -490,6 +509,26 @@ test("A dot before an undecodable character does not name a directory", () => {
     assert.equal(
       spec?.descendantsOfType("missing_version").length,
       kind === "module_path" ? 1 : 0,
+      source,
+    );
+  }
+});
+
+test("A word grows into a name only from its prefix at the end of the file", () => {
+  const parser = createParser();
+  for (const [source, reason, outcome] of [
+    ["us", "unknown_directive", "incomplete_syntax"],
+    ["us\n", "unknown_directive", "invalid_syntax"],
+    ["usx", "unknown_directive", "invalid_syntax"],
+    ["toolchain go", "invalid_toolchain_name", "incomplete_syntax"],
+    ["toolchain go\n", "invalid_toolchain_name", "invalid_syntax"],
+    ["toolchain gox", "invalid_toolchain_name", "invalid_syntax"],
+  ]) {
+    const root = parser.parse(source).rootNode;
+    assert.equal(root.hasError, false, source);
+    assert.deepEqual(
+      root.descendantsOfType(reason).map((node) => node.parent?.type),
+      [outcome],
       source,
     );
   }

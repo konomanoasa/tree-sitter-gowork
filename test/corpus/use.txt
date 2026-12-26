@@ -126,6 +126,80 @@ use ()
 0:5 - 0:6       ")"
 
 ==================
+A pair of parentheses is a block only at the end of the line
+==================
+use ( ) x
+use ( x// extra
+replace ( ) => ./b
+replace a ( ) => ./b
+use ( ) // none
+use ( )/
+---
+
+(go_work
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (use_directive
+    spec: (use_spec
+      path: (file_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (comment
+    (comment_text))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))))
+  (use_directive)
+  (comment
+    (comment_text))
+  (use_directive)
+  issue: (syntax_issue
+    (incomplete_syntax
+      (comment_prefix))))
+
+==================
 A block owns its comments and paths while a trailing comment belongs to the workspace
 ==================
 use ( // open

@@ -390,6 +390,10 @@
           "named": true
         },
         {
+          "type": "missing_space",
+          "named": true
+        },
+        {
           "type": "missing_toolchain_name",
           "named": true
         },

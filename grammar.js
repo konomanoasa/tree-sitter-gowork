@@ -36,6 +36,7 @@ const issues = [
   ...wordFaults.map((name) => [name, finished(name), `_${name}_word`]),
   ["unfinished_comment", "comment_prefix", "_comment_prefix"],
   ["omitted_space", "missing_space", "_omitted_space"],
+  ["unfinished_omitted_space", "missing_space", "_unfinished_omitted_space"],
   ["omitted_path", "missing_module_path", "_omitted_path"],
   [
     "unfinished_omitted_path",
@@ -44,6 +45,7 @@ const issues = [
   ],
   ["quoted_directive", "unknown_directive", "_quotation"],
   ["quoted_argument", "quoted_argument", "_quotation"],
+  ["stray_open", "unexpected_argument", "_stray_open_value"],
   ["extra", "unexpected_argument", "_stray_value"],
   ["unfinished_extra", "unexpected_argument", "_stray_value"],
   ...[
@@ -160,40 +162,47 @@ function finalVersion($, name, ...misplaced) {
 
 function replaceSpec($, ...misplaced) {
   const separator = alias($._arrow, "=>");
-  const arrow = choice(
-    separator,
-    seq(alias($._joined_arrow, "=>"), issue($, "omitted_space")),
-  );
+  const invalidArrow = problem($, "invalid_arrow");
+  const path = field("old_path", $.module_path);
   const target = choice(
     seq($._local, field("new_path", $.file_path)),
     seq(
-      $._remote,
       field("new_path", $.module_path),
       finalVersion($, "new_version", ...misplaced),
     ),
-    problem($, "missing_replacement"),
     ...misplaced,
   );
-  const source = seq(
-    optional($._literal_path),
-    field("old_path", $.module_path),
-    optional(field("old_version", $.version)),
-  );
+  const replacement = choice(target, problem($, "missing_replacement"));
   return choice(
     seq(
-      choice(source, issue($, "omitted_path")),
       choice(
-        seq(arrow, target),
-        problem($, "missing_arrow"),
-        seq(problem($, "invalid_arrow"), $._stray_end),
-        ...misplaced,
+        seq(path, optional(seq(field("old_version", $.version), extra($)))),
+        issue($, "omitted_path"),
       ),
-      extra($),
+      choice(
+        seq(
+          choice(
+            seq($._replace_arrow, replacement),
+            seq(invalidArrow, $._word_end, target),
+            ...misplaced,
+          ),
+          extra($),
+        ),
+        seq(invalidArrow, choice($._word_end, $._stray_end)),
+        problem($, "missing_arrow"),
+      ),
     ),
     seq(
-      issue($, "unfinished_omitted_path"),
-      separator,
-      target,
+      choice(
+        seq(issue($, "unfinished_omitted_path"), separator),
+        seq(
+          path,
+          $._unfinished_omitted_version,
+          separator,
+          problem($, "omitted_space"),
+        ),
+      ),
+      replacement,
       optional(issue($, "unfinished_extra")),
     ),
   );
@@ -219,13 +228,15 @@ export default grammar({
     $._block_close,
     $._arrow,
     $._joined_arrow,
-    $._misplaced_open,
     $._literal_path,
     $._literal_version,
+    $._omitted_version,
+    $._unfinished_omitted_version,
     $._local,
     $._remote,
     $.comment_text,
     $.identifier_text,
+    $._stray_open,
     $._punctuation_word,
     $._word_rest,
     $._word_end,
@@ -239,6 +250,7 @@ export default grammar({
     $._long_unicode,
     $._comment_prefix,
     $._omitted_space,
+    $._unfinished_omitted_space,
     $._omitted_path,
     $._unfinished_omitted_path,
     ...[...issueTokens, ...wordFaults].map((name) => $[`_${name}`]),
@@ -368,18 +380,28 @@ export default grammar({
         field("spec", $.replace_spec),
         field("spec", alias($.block_replace_spec, $.replace_spec)),
       ),
-    replace_spec: ($) => replaceSpec($, $._unexpected_open),
+    replace_spec: ($) => replaceSpec($, issue($, "stray_open")),
     block_replace_spec: ($) => replaceSpec($),
-    _unexpected_open: ($) => seq($._misplaced_open, issue($, "extra")),
+    _replace_arrow: ($) =>
+      seq(
+        optional($._omitted_version),
+        choice(
+          alias($._arrow, "=>"),
+          seq(alias($._joined_arrow, "=>"), issue($, "omitted_space")),
+        ),
+      ),
     file_path: ($) => $._value,
     version: ($) => seq(optional($._literal_version), $._value),
-    module_path: ($) => $._value,
+    module_path: ($) =>
+      seq(optional(choice($._literal_path, $._remote)), $._value),
     _quotation: ($) => $.interpreted_string,
     _value: ($) => choice($.identifier, $.interpreted_string),
     _stray_value: ($) =>
       choice(alias($.stray_identifier, $.identifier), $.interpreted_string),
     identifier: ($) => word($, $._word_end),
     stray_identifier: ($) => word($, $._stray_end),
+    _stray_open_value: ($) => alias($.open_identifier, $.identifier),
+    open_identifier: ($) => alias($._stray_open, $.identifier_text),
     _word_pieces: ($) =>
       pieces($, ["invalid_encoding", "invalid_character", "invalid_quote"]),
     _damaged_name: ($) =>

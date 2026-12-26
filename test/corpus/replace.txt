@@ -183,6 +183,93 @@ replace "a"=> ../b
           (identifier_text))))))
 
 ==================
+A word that touches an arrow is a version only before another arrow
+==================
+replace a =>x => ./b
+replace a => => b
+replace a =>"x" =>./b
+replace a =>./b =c
+replace a =>./b =
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_version: (version
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)
+          issue: (syntax_issue
+            (invalid_syntax
+              (invalid_quote)))
+          (identifier_text)
+          issue: (syntax_issue
+            (invalid_syntax
+              (invalid_quote)))))
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_space)))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_space)))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (incomplete_syntax
+          (missing_space)))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (incomplete_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text))))))))
+
+==================
 A directory accepts a bare name but the same module target needs a version
 ==================
 use example.com/a
@@ -303,6 +390,7 @@ Misplaced block openers cannot supply replacement paths or versions
 replace a => ()
 replace a => b ( // open
 use ./m
+replace f => ( )
 ---
 
 (go_work
@@ -340,7 +428,22 @@ use ./m
     spec: (use_spec
       path: (file_path
         (identifier
-          (identifier_text))))))
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text))))))))
 
 ==================
 A parenthesis before a line comment is misplaced but a final slash is its version
@@ -402,16 +505,12 @@ replace a =
       issue: (syntax_issue
         (invalid_syntax
           (invalid_arrow)))
-      issue: (syntax_issue
-        (invalid_syntax
-          (unexpected_argument
-            (identifier
-              (identifier_text)))))
-      issue: (syntax_issue
-        (invalid_syntax
-          (unexpected_argument
-            (identifier
-              (identifier_text)))))))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_version: (version
+        (identifier
+          (identifier_text)))))
   (replace_directive
     spec: (replace_spec
       old_path: (module_path
@@ -436,6 +535,233 @@ replace a =
           (invalid_arrow))))))
 
 ==================
+A target keeps its role after an invalid arrow
+==================
+replace a = ./b x
+replace a = b
+replace a = (
+replace a v1 =x b v2
+replace a v1 = =>./b
+replace a v1 =/
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_arrow)))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_arrow)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_version)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_arrow)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_arrow)))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_version: (version
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_space)))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (invalid_arrow)))))
+  issue: (syntax_issue
+    (incomplete_syntax
+      (comment_prefix))))
+
+==================
+Extra words before an arrow leave the arrow and its target in place
+==================
+replace a v1 x => ./b
+replace a v1 x "=>" => b v2
+replace a v1 ( => ./b
+replace a v1 x // note
+replace a v1 x (
+replace a v1 x
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (interpreted_string
+              (string_text)))))
+      new_path: (module_path
+        (identifier
+          (identifier_text)))
+      new_version: (version
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      new_path: (file_path
+        (identifier
+          (identifier_text)))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      issue: (syntax_issue
+        (invalid_syntax
+          (missing_arrow)))))
+  (comment
+    (comment_text))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      issue: (syntax_issue
+        (incomplete_syntax
+          (missing_arrow))))))
+
+==================
 An invalid arrow after a version covers its whole word
 :cst
 ==================
@@ -458,6 +784,35 @@ replace a v1 =b'c//d
 0:17 - 0:20     comment
 0:17 - 0:19       "//"
 0:19 - 0:20       comment_text `d`
+
+==================
+A missing arrow follows the extra words
+:cst
+==================
+replace a v1 x /
+---
+
+0:0  - 0:16   go_work
+0:0  - 0:15     replace_directive
+0:0  - 0:7        "replace"
+0:8  - 0:15       spec: replace_spec
+0:8  - 0:9          old_path: module_path
+0:8  - 0:9            identifier
+0:8  - 0:9              identifier_text `a`
+0:10 - 0:12         old_version: version
+0:10 - 0:12           identifier
+0:10 - 0:12             identifier_text `v1`
+0:13 - 0:14         issue: syntax_issue
+0:13 - 0:14           invalid_syntax
+0:13 - 0:14             unexpected_argument
+0:13 - 0:14               identifier
+0:13 - 0:14                 identifier_text `x`
+0:15 - 0:15         issue: syntax_issue
+0:15 - 0:15           incomplete_syntax
+0:15 - 0:15             missing_arrow
+0:15 - 0:16     issue: syntax_issue
+0:15 - 0:16       incomplete_syntax
+0:15 - 0:16         comment_prefix `/`
 
 ==================
 Invalid characters between two arrows still spell the source version
@@ -541,6 +896,46 @@ d => ( // note
           (missing_version))))
     (comment
       (comment_text))))
+
+==================
+A pair of parentheses at EOF can still supply the source version
+==================
+replace a ( )
+replace a ( )
+---
+
+(go_work
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))))
+  (replace_directive
+    spec: (replace_spec
+      old_path: (module_path
+        (identifier
+          (identifier_text)))
+      old_version: (version
+        (identifier
+          (identifier_text)))
+      issue: (syntax_issue
+        (invalid_syntax
+          (unexpected_argument
+            (identifier
+              (identifier_text)))))
+      issue: (syntax_issue
+        (incomplete_syntax
+          (missing_arrow))))))
 
 ==================
 A parenthesis before a final slash cannot supply an arrow

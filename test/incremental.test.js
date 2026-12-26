@@ -665,6 +665,133 @@ test("A directory can become the source version until an extra word rules out th
   }
 });
 
+test("A word that touches an arrow becomes the source version once another arrow follows", () => {
+  for (const { target, outcome, damage } of [
+    { target: "./loca", outcome: "incomplete_syntax", damage: [] },
+    {
+      target: '"./loca"',
+      outcome: "invalid_syntax",
+      damage: ["invalid_quote", "invalid_quote"],
+    },
+  ]) {
+    const initial = `replace a =>${target}`;
+    const startIndex = initial.length;
+    const expected = [
+      [[outcome, "missing_space"]],
+      [["invalid_syntax", "missing_space"]],
+      [
+        [outcome, "missing_space"],
+        ["incomplete_syntax", "unexpected_argument"],
+      ],
+      damage.map((reason) => ["invalid_syntax", reason]),
+    ];
+    checkEdits(
+      initial,
+      [
+        { startIndex, insert: "\n" },
+        { startIndex, deleteCount: 1, insert: " =" },
+        { startIndex: startIndex + 2, insert: "> ./b" },
+      ],
+      (root, source) => {
+        assert.equal(root.hasError, false, source);
+        const spec = root.firstNamedChild.childForFieldName("spec");
+        const completed = source.endsWith("./b");
+        assert.deepEqual(
+          ["old_version", "new_path"].map(
+            (field) => spec.childForFieldName(field)?.text,
+          ),
+          completed ? [`=>${target}`, "./b"] : [undefined, target],
+          source,
+        );
+        assert.deepEqual(
+          root
+            .descendantsOfType(["incomplete_syntax", "invalid_syntax"])
+            .map((node) => [node.type, node.firstNamedChild.type]),
+          expected.shift(),
+          source,
+        );
+      },
+    );
+    assert.equal(expected.length, 0);
+  }
+});
+
+test("A lone equals sign can become the source version until the line ends", () => {
+  const initial = "replace a = ";
+  const startIndex = initial.length;
+  const expected = [
+    [["incomplete_syntax", "invalid_arrow", "="]],
+    [["invalid_syntax", "invalid_arrow", "="]],
+    [],
+  ];
+  checkEdits(
+    initial,
+    [
+      { startIndex, insert: "\n" },
+      { startIndex, deleteCount: 1, insert: "=> ./b" },
+    ],
+    (root, source) => {
+      assert.equal(root.hasError, false, source);
+      const spec = root.firstNamedChild.childForFieldName("spec");
+      assert.equal(
+        spec.childForFieldName("old_version")?.text,
+        source.endsWith("./b") ? "=" : undefined,
+        source,
+      );
+      assert.deepEqual(
+        root
+          .descendantsOfType(["incomplete_syntax", "invalid_syntax"])
+          .map((node) => [node.type, node.firstNamedChild.type, node.text]),
+        expected.shift(),
+        source,
+      );
+    },
+  );
+  assert.equal(expected.length, 0);
+});
+
+test("Extra words leave the arrow after them in place", () => {
+  const initial = "replace a v1 x => ./b\nuse ./m";
+  const symbol = initial.indexOf("=>");
+  const expected = [
+    ["old_version v1", "unexpected_argument x", "new_path ./b"],
+    ["old_version v1", "unexpected_argument x", "missing_arrow "],
+    ["old_version v1", "unexpected_argument x", "new_path ./b"],
+    [
+      "old_version v1",
+      "unexpected_argument x",
+      "invalid_arrow =",
+      "new_path ./b",
+    ],
+  ];
+  checkEdits(
+    initial,
+    [
+      { startIndex: symbol, insert: "// " },
+      { startIndex: symbol, deleteCount: 3 },
+      { startIndex: symbol + 1, deleteCount: 1 },
+    ],
+    (root, source) => {
+      assert.equal(root.hasError, false, source);
+      assert.equal(root.lastNamedChild.type, "use_directive", source);
+      const spec = root.firstNamedChild.childForFieldName("spec");
+      assert.deepEqual(
+        spec.children.flatMap((node, index) => {
+          const field = spec.fieldNameForChild(index);
+          if (field === "issue") {
+            const reason = node.firstNamedChild.firstNamedChild;
+            return [`${reason.type} ${reason.text}`];
+          }
+          return field && field !== "old_path" ? [`${field} ${node.text}`] : [];
+        }),
+        expected.shift(),
+        source,
+      );
+    },
+  );
+  assert.equal(expected.length, 0);
+});
+
 test("An open parenthesis at the end of the target can still take a version", () => {
   const initial = "replace a => (";
   const startIndex = initial.length;
