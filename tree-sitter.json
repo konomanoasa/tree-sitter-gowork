@@ -3,7 +3,7 @@
   "grammars": [
     {
       "name": "gowork",
-      "title": "Go Workspaces",
+      "title": "gowork",
       "scope": "source.gowork",
       "path": ".",
       "file-types": ["go.work"],

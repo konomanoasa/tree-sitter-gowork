@@ -1,34 +1,14 @@
 import assert from "node:assert/strict";
 import { after } from "node:test";
-import Gowork from "@konomanoasa/tree-sitter-gowork";
 import Parser from "tree-sitter";
-import { createTreeSitter } from "../../scripts/tree-sitter.js";
-
-const runner = createTreeSitter();
-after(() => runner.close());
+import language from "../../bindings/node/index.js";
+import { buildParser, createTreeSitter } from "../../scripts/tree-sitter.js";
+import { snapshot } from "./cst.js";
 
 export function createParser() {
   const parser = new Parser();
-  parser.setLanguage(Gowork);
+  parser.setLanguage(language);
   return parser;
-}
-
-export function parseUtf8(input, ...edits) {
-  const result = runner.run(
-    [
-      "parse",
-      "--grammar-path",
-      ".",
-      "--encoding",
-      "utf8",
-      "--cst",
-      ...edits.flatMap((edit) => ["--edits", edit]),
-    ],
-    { input },
-  );
-  assert.ifError(result.error);
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  return result.stdout;
 }
 
 function point(source, index) {
@@ -36,20 +16,22 @@ function point(source, index) {
   return { row: lines.length - 1, column: lines.at(-1).length };
 }
 
-function snapshot(node) {
-  return [
-    node.type,
-    node.isNamed,
-    node.isMissing,
-    node.startIndex,
-    node.endIndex,
-    node.startPosition,
-    node.endPosition,
-    node.children.map((child, index) => [
-      node.fieldNameForChild(index),
-      snapshot(child),
-    ]),
-  ];
+function editTree(tree, source, startIndex, deleteCount, insert) {
+  const oldEndIndex = startIndex + deleteCount;
+  assert.ok(
+    startIndex >= 0 && deleteCount >= 0 && oldEndIndex <= source.length,
+  );
+  const newEndIndex = startIndex + insert.length;
+  const next = source.slice(0, startIndex) + insert + source.slice(oldEndIndex);
+  tree.edit({
+    startIndex,
+    oldEndIndex,
+    newEndIndex,
+    startPosition: point(source, startIndex),
+    oldEndPosition: point(source, oldEndIndex),
+    newEndPosition: point(next, newEndIndex),
+  });
+  return next;
 }
 
 export function checkEdits(initial, edits, verify = (_root, _source) => {}) {
@@ -61,19 +43,7 @@ export function checkEdits(initial, edits, verify = (_root, _source) => {}) {
     index,
     { startIndex, deleteCount = 0, insert = "" },
   ] of edits.entries()) {
-    const oldEndIndex = startIndex + deleteCount;
-    const newEndIndex = startIndex + insert.length;
-    assert.ok(startIndex >= 0 && oldEndIndex <= source.length);
-    const next =
-      source.slice(0, startIndex) + insert + source.slice(oldEndIndex);
-    tree.edit({
-      startIndex,
-      oldEndIndex,
-      newEndIndex,
-      startPosition: point(source, startIndex),
-      oldEndPosition: point(source, oldEndIndex),
-      newEndPosition: point(next, newEndIndex),
-    });
+    const next = editTree(tree, source, startIndex, deleteCount, insert);
     tree = parser.parse(next, tree);
     const fresh = parser.parse(next);
     assert.deepEqual(
@@ -84,4 +54,31 @@ export function checkEdits(initial, edits, verify = (_root, _source) => {}) {
     verify(tree.rootNode, next);
     source = next;
   }
+}
+
+let runner;
+let library;
+after(() => runner?.close());
+
+export function parseUtf8(input, ...edits) {
+  runner ??= createTreeSitter();
+  library ??= buildParser(runner);
+  const result = runner.run(
+    [
+      "parse",
+      "--lib-path",
+      library,
+      "--lang-name",
+      "gowork",
+      "--encoding",
+      "utf8",
+      "--cst",
+      ...edits.flatMap((edit) => ["--edits", edit]),
+    ],
+    { input },
+  );
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  return result.stdout;
 }

@@ -10,6 +10,8 @@
 [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for
 Go 1.27.5 workspace files.
 
+This grammar was written from scratch.
+
 ## Installation
 
 ```sh

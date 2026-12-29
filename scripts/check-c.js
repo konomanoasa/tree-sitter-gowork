@@ -1,92 +1,35 @@
-import { spawnSync } from "node:child_process";
-import {
-  accessSync,
-  constants,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, isAbsolute, join } from "node:path";
-import { root, tokenName } from "./tree-sitter.js";
+import { join } from "node:path";
+import {
+  configureClangd,
+  diagnosticTimeoutMs,
+  llvmCommands,
+  run,
+} from "./configure-clangd.js";
+import { tokenName } from "./generate.js";
+import { packageName, root } from "./tree-sitter.js";
 
+const standards = ["c99", "c17"];
 const warnings = ["-Wall", "-Wextra", "-Werror", "-pedantic"];
-const contract = "test/scanner.test.c";
+const sanitizer = [
+  "-O1",
+  "-g",
+  "-fsanitize=address,undefined",
+  "-fno-sanitize-recover=all",
+  "-fno-omit-frame-pointer",
+];
+const scanner = "src/scanner.c";
+const scannerContract = "test/scanner.test.c";
 const sources = [
   "bindings/c/tree_sitter/tree-sitter-gowork.h",
-  "bindings/go/scanner.c",
+  "bindings/node/binding.cc",
+  "bindings/python/binding.c",
   "bindings/swift/gowork.h",
-  "src/scanner.c",
+  scanner,
   "test/c/bindings.test.c",
-  contract,
+  scannerContract,
 ];
-const commandTimeoutMs = 60_000;
-const diagnosticTimeoutMs = 180_000;
-const commandOutputLimitBytes = 64 * 1024 * 1024;
-
-function run(command, args, options = {}) {
-  const result = spawnSync(command, args, {
-    cwd: root,
-    encoding: "utf8",
-    timeout: commandTimeoutMs,
-    killSignal: "SIGKILL",
-    maxBuffer: commandOutputLimitBytes,
-    stdio: "inherit",
-    ...options,
-  });
-  if (result.error) {
-    throw new Error(`${command} ${args.join(" ")}: ${result.error.message}`, {
-      cause: result.error,
-    });
-  }
-  if (result.status !== 0) {
-    const diagnostics = (result.stderr || result.stdout || "").trim();
-    const outcome = result.signal
-      ? `terminated by ${result.signal}`
-      : `failed with status ${result.status}`;
-    throw new Error(
-      `${command} ${args.join(" ")} ${outcome}${diagnostics ? `\n${diagnostics}` : ""}`,
-    );
-  }
-  return result;
-}
-
-function executableCandidates(name) {
-  if (process.platform !== "win32") return [name];
-  const extensions = (process.env.PATHEXT ?? ".EXE;.CMD;.BAT")
-    .split(";")
-    .filter(Boolean)
-    .map((extension) => extension.toLowerCase());
-  if (extensions.some((extension) => name.toLowerCase().endsWith(extension)))
-    return [name];
-  return [name, ...extensions.map((extension) => name + extension)];
-}
-
-function isExecutable(path) {
-  try {
-    accessSync(path, constants.X_OK);
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
-}
-
-function findExecutable(name, directories) {
-  if (isAbsolute(name) || name.includes("/") || name.includes("\\")) {
-    if (isExecutable(name)) return name;
-    throw new Error(`Cannot execute ${name}.`);
-  }
-  for (const directory of directories) {
-    for (const candidate of executableCandidates(name)) {
-      const path = join(directory, candidate);
-      if (isExecutable(path)) return path;
-    }
-  }
-  throw new Error(`Cannot find ${name} on PATH.`);
-}
 
 function versionMajor(command) {
   const version = run(command, ["--version"], { stdio: "pipe" }).stdout;
@@ -94,45 +37,6 @@ function versionMajor(command) {
   if (match === null)
     throw new Error(`Cannot determine the version of ${command}.`);
   return Number(match[1]);
-}
-
-function llvmCommands() {
-  const directories = (process.env.PATH ?? "").split(delimiter);
-  const clangFormat = findExecutable(
-    process.env.CLANG_FORMAT ?? "clang-format",
-    directories,
-  );
-  const directory = dirname(realpathSync(clangFormat));
-  return {
-    clang: findExecutable(
-      process.env.CLANG ?? "clang",
-      process.env.CLANG === undefined ? [directory] : directories,
-    ),
-    clangd: findExecutable(
-      process.env.CLANGD ?? "clangd",
-      process.env.CLANGD === undefined ? [directory] : directories,
-    ),
-    clangFormat,
-  };
-}
-
-export function configureCBinding() {
-  const directory = join(root, ".cmake-build");
-  run(
-    "cmake",
-    [
-      "-S",
-      root,
-      "-B",
-      directory,
-      "-DTREE_SITTER_BUILD_C_TEST=ON",
-      ...(process.platform === "win32"
-        ? ["-G", "Ninja", `-DCMAKE_C_COMPILER=${process.env.CC ?? "clang"}`]
-        : []),
-    ],
-    { timeout: diagnosticTimeoutMs },
-  );
-  return directory;
 }
 
 function checkExternalTokenOrder(clang, directory) {
@@ -148,42 +52,65 @@ function checkExternalTokenOrder(clang, directory) {
   );
   const path = join(directory, "token-order.c");
   writeFileSync(path, ['#include "tokens.h"', ...assertions, ""].join("\n"));
-  for (const standard of ["c99", "c17"])
+  for (const standard of standards)
     run(clang, [
       `-std=${standard}`,
       ...warnings,
-      "-Isrc",
+      "-I",
+      "src",
       "-fsyntax-only",
       path,
     ]);
 }
 
+function checkDiagnostics(clang, clangd) {
+  configureClangd(clang);
+  for (const source of sources) {
+    run(clangd, ["--log=error", "--tweaks=", `--check=${source}`], {
+      timeout: diagnosticTimeoutMs,
+    });
+  }
+}
+
+function testScanner(clang, sanitize) {
+  using directory = mkdtempDisposableSync(
+    join(tmpdir(), `${packageName}-scanner-`),
+  );
+  const binary = join(
+    directory.path,
+    process.platform === "win32" ? "scanner.exe" : "scanner",
+  );
+  checkExternalTokenOrder(clang, directory.path);
+  for (const standard of standards) {
+    const flags = [`-std=${standard}`, ...warnings];
+    run(clang, [...flags, "-fsyntax-only", scanner]);
+    run(clang, [
+      ...flags,
+      ...(sanitize ? sanitizer : []),
+      scannerContract,
+      "-o",
+      binary,
+    ]);
+    run(binary, []);
+  }
+}
+
 function main(args) {
+  const [mode] = args;
   if (
     args.length > 1 ||
-    (args.length === 1 &&
-      !["--write", "--test", "--sanitize"].includes(args[0]))
-  ) {
+    ![undefined, "--write", "--test", "--sanitize"].includes(mode)
+  )
     throw new Error(
       "Usage: node scripts/check-c.js [--write | --test | --sanitize]",
     );
-  }
-  const [mode] = args;
   const testing = mode === "--test" || mode === "--sanitize";
-  const { clang, clangd, clangFormat } = testing
-    ? {
-        clang: findExecutable(
-          process.env.CC ?? "clang",
-          (process.env.PATH ?? "").split(delimiter),
-        ),
-        clangd: "",
-        clangFormat: "",
-      }
-    : llvmCommands();
-  if (
-    !testing &&
-    new Set([clang, clangd, clangFormat].map(versionMajor)).size !== 1
-  )
+  const { clang, clangd, clangFormat } = llvmCommands(testing);
+  if (testing) {
+    testScanner(clang, mode === "--sanitize");
+    return;
+  }
+  if (new Set([clang, clangd, clangFormat].map(versionMajor)).size !== 1)
     throw new Error(
       "clang, clangd, and clang-format must use the same LLVM major version.",
     );
@@ -191,47 +118,8 @@ function main(args) {
     run(clangFormat, ["-i", ...sources]);
     return;
   }
-  const directory = mkdtempSync(join(tmpdir(), "gowork-scanner-"));
-  try {
-    if (!mode) {
-      configureCBinding();
-      for (const source of sources) {
-        run(clangd, ["--log=error", "--tweaks=", `--check=${source}`], {
-          timeout: diagnosticTimeoutMs,
-        });
-      }
-      run(clangFormat, ["--dry-run", "--Werror", ...sources]);
-      return;
-    }
-    checkExternalTokenOrder(clang, directory);
-    const sanitizer =
-      mode === "--sanitize"
-        ? [
-            "-O1",
-            "-g",
-            "-fsanitize=address,undefined",
-            "-fno-omit-frame-pointer",
-            "-fno-sanitize-recover=all",
-          ]
-        : [];
-    const binary = join(
-      directory,
-      process.platform === "win32" ? "scanner.exe" : "scanner",
-    );
-    for (const standard of ["c99", "c17"]) {
-      run(clang, [
-        `-std=${standard}`,
-        ...warnings,
-        ...sanitizer,
-        contract,
-        "-o",
-        binary,
-      ]);
-      run(binary, []);
-    }
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  checkDiagnostics(clang, clangd);
+  run(clangFormat, ["--dry-run", "--Werror", ...sources]);
 }
 
 if (import.meta.main) {
