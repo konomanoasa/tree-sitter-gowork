@@ -6,12 +6,28 @@
       "type": "SEQ",
       "members": [
         {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_leading_space"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
           "type": "REPEAT",
           "content": {
-            "type": "SEQ",
+            "type": "CHOICE",
             "members": [
               {
-                "type": "CHOICE",
+                "type": "SYMBOL",
+                "name": "_newline"
+              },
+              {
+                "type": "SEQ",
                 "members": [
                   {
                     "type": "CHOICE",
@@ -27,37 +43,13 @@
                     ]
                   },
                   {
-                    "type": "BLANK"
+                    "type": "SYMBOL",
+                    "name": "_line_end"
                   }
                 ]
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_newline"
               }
             ]
           }
-        },
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "comment"
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "_line"
-                }
-              ]
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
         }
       ]
     },
@@ -227,6 +219,84 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    "_block_start": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_block_open"
+          },
+          "named": false,
+          "value": "("
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "comment"
+                },
+                {
+                  "type": "FIELD",
+                  "name": "issue",
+                  "content": {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_unfinished_comment_issue"
+                    },
+                    "named": true,
+                    "value": "syntax_issue"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_line_end"
+        }
+      ]
+    },
+    "_block_end": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_block_close"
+          },
+          "named": false,
+          "value": ")"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "FIELD",
+            "name": "issue",
+            "content": {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_extra_issue"
+              },
+              "named": true,
+              "value": "syntax_issue"
+            }
+          }
         }
       ]
     },
@@ -1112,7 +1182,7 @@
                           }
                         },
                         {
-                          "type": "SEQ",
+                          "type": "CHOICE",
                           "members": [
                             {
                               "type": "SEQ",
@@ -1127,269 +1197,114 @@
                                   "value": "("
                                 },
                                 {
-                                  "type": "CHOICE",
-                                  "members": [
-                                    {
-                                      "type": "ALIAS",
-                                      "content": {
-                                        "type": "SYMBOL",
-                                        "name": "_block_close"
-                                      },
-                                      "named": false,
-                                      "value": ")"
-                                    },
-                                    {
-                                      "type": "SEQ",
-                                      "members": [
-                                        {
-                                          "type": "CHOICE",
-                                          "members": [
-                                            {
-                                              "type": "CHOICE",
-                                              "members": [
-                                                {
-                                                  "type": "SYMBOL",
-                                                  "name": "comment"
-                                                },
-                                                {
-                                                  "type": "FIELD",
-                                                  "name": "issue",
-                                                  "content": {
-                                                    "type": "ALIAS",
-                                                    "content": {
-                                                      "type": "SYMBOL",
-                                                      "name": "_unfinished_comment_issue"
-                                                    },
-                                                    "named": true,
-                                                    "value": "syntax_issue"
-                                                  }
-                                                }
-                                              ]
-                                            },
-                                            {
-                                              "type": "BLANK"
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "type": "FIELD",
-                                          "name": "issue",
-                                          "content": {
-                                            "type": "ALIAS",
-                                            "content": {
-                                              "type": "SYMBOL",
-                                              "name": "_unfinished_missing_block_close_issue"
-                                            },
-                                            "named": true,
-                                            "value": "syntax_issue"
-                                          }
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "SEQ",
-                                      "members": [
-                                        {
-                                          "type": "CHOICE",
-                                          "members": [
-                                            {
-                                              "type": "SYMBOL",
-                                              "name": "comment"
-                                            },
-                                            {
-                                              "type": "BLANK"
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "type": "SYMBOL",
-                                          "name": "_newline"
-                                        },
-                                        {
-                                          "type": "REPEAT",
-                                          "content": {
-                                            "type": "SEQ",
-                                            "members": [
-                                              {
-                                                "type": "CHOICE",
-                                                "members": [
-                                                  {
-                                                    "type": "CHOICE",
-                                                    "members": [
-                                                      {
-                                                        "type": "SYMBOL",
-                                                        "name": "comment"
-                                                      },
-                                                      {
-                                                        "type": "SEQ",
-                                                        "members": [
-                                                          {
-                                                            "type": "FIELD",
-                                                            "name": "spec",
-                                                            "content": {
-                                                              "type": "SYMBOL",
-                                                              "name": "godebug_spec"
-                                                            }
-                                                          },
-                                                          {
-                                                            "type": "CHOICE",
-                                                            "members": [
-                                                              {
-                                                                "type": "CHOICE",
-                                                                "members": [
-                                                                  {
-                                                                    "type": "SYMBOL",
-                                                                    "name": "comment"
-                                                                  },
-                                                                  {
-                                                                    "type": "FIELD",
-                                                                    "name": "issue",
-                                                                    "content": {
-                                                                      "type": "ALIAS",
-                                                                      "content": {
-                                                                        "type": "SYMBOL",
-                                                                        "name": "_unfinished_comment_issue"
-                                                                      },
-                                                                      "named": true,
-                                                                      "value": "syntax_issue"
-                                                                    }
-                                                                  }
-                                                                ]
-                                                              },
-                                                              {
-                                                                "type": "BLANK"
-                                                              }
-                                                            ]
-                                                          }
-                                                        ]
-                                                      }
-                                                    ]
-                                                  },
-                                                  {
-                                                    "type": "BLANK"
-                                                  }
-                                                ]
-                                              },
-                                              {
-                                                "type": "SYMBOL",
-                                                "name": "_newline"
-                                              }
-                                            ]
-                                          }
-                                        },
-                                        {
-                                          "type": "CHOICE",
-                                          "members": [
-                                            {
-                                              "type": "ALIAS",
-                                              "content": {
-                                                "type": "SYMBOL",
-                                                "name": "_block_close"
-                                              },
-                                              "named": false,
-                                              "value": ")"
-                                            },
-                                            {
-                                              "type": "SEQ",
-                                              "members": [
-                                                {
-                                                  "type": "CHOICE",
-                                                  "members": [
-                                                    {
-                                                      "type": "CHOICE",
-                                                      "members": [
-                                                        {
-                                                          "type": "SYMBOL",
-                                                          "name": "comment"
-                                                        },
-                                                        {
-                                                          "type": "SEQ",
-                                                          "members": [
-                                                            {
-                                                              "type": "FIELD",
-                                                              "name": "spec",
-                                                              "content": {
-                                                                "type": "SYMBOL",
-                                                                "name": "godebug_spec"
-                                                              }
-                                                            },
-                                                            {
-                                                              "type": "CHOICE",
-                                                              "members": [
-                                                                {
-                                                                  "type": "CHOICE",
-                                                                  "members": [
-                                                                    {
-                                                                      "type": "SYMBOL",
-                                                                      "name": "comment"
-                                                                    },
-                                                                    {
-                                                                      "type": "FIELD",
-                                                                      "name": "issue",
-                                                                      "content": {
-                                                                        "type": "ALIAS",
-                                                                        "content": {
-                                                                          "type": "SYMBOL",
-                                                                          "name": "_unfinished_comment_issue"
-                                                                        },
-                                                                        "named": true,
-                                                                        "value": "syntax_issue"
-                                                                      }
-                                                                    }
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "type": "BLANK"
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      "type": "BLANK"
-                                                    }
-                                                  ]
-                                                },
-                                                {
-                                                  "type": "FIELD",
-                                                  "name": "issue",
-                                                  "content": {
-                                                    "type": "ALIAS",
-                                                    "content": {
-                                                      "type": "SYMBOL",
-                                                      "name": "_unfinished_missing_block_close_issue"
-                                                    },
-                                                    "named": true,
-                                                    "value": "syntax_issue"
-                                                  }
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
+                                  "type": "SYMBOL",
+                                  "name": "_block_end"
                                 }
                               ]
                             },
                             {
-                              "type": "REPEAT",
-                              "content": {
-                                "type": "FIELD",
-                                "name": "issue",
-                                "content": {
-                                  "type": "ALIAS",
+                              "type": "SEQ",
+                              "members": [
+                                {
+                                  "type": "SYMBOL",
+                                  "name": "_block_start"
+                                },
+                                {
+                                  "type": "REPEAT",
                                   "content": {
-                                    "type": "SYMBOL",
-                                    "name": "_extra_issue"
-                                  },
-                                  "named": true,
-                                  "value": "syntax_issue"
+                                    "type": "CHOICE",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_newline"
+                                      },
+                                      {
+                                        "type": "SEQ",
+                                        "members": [
+                                          {
+                                            "type": "CHOICE",
+                                            "members": [
+                                              {
+                                                "type": "SYMBOL",
+                                                "name": "comment"
+                                              },
+                                              {
+                                                "type": "SEQ",
+                                                "members": [
+                                                  {
+                                                    "type": "FIELD",
+                                                    "name": "spec",
+                                                    "content": {
+                                                      "type": "SYMBOL",
+                                                      "name": "godebug_spec"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "CHOICE",
+                                                    "members": [
+                                                      {
+                                                        "type": "CHOICE",
+                                                        "members": [
+                                                          {
+                                                            "type": "SYMBOL",
+                                                            "name": "comment"
+                                                          },
+                                                          {
+                                                            "type": "FIELD",
+                                                            "name": "issue",
+                                                            "content": {
+                                                              "type": "ALIAS",
+                                                              "content": {
+                                                                "type": "SYMBOL",
+                                                                "name": "_unfinished_comment_issue"
+                                                              },
+                                                              "named": true,
+                                                              "value": "syntax_issue"
+                                                            }
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "BLANK"
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "SYMBOL",
+                                            "name": "_line_end"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "CHOICE",
+                                  "members": [
+                                    {
+                                      "type": "SYMBOL",
+                                      "name": "_block_end"
+                                    },
+                                    {
+                                      "type": "FIELD",
+                                      "name": "issue",
+                                      "content": {
+                                        "type": "ALIAS",
+                                        "content": {
+                                          "type": "SYMBOL",
+                                          "name": "_unfinished_missing_block_close_issue"
+                                        },
+                                        "named": true,
+                                        "value": "syntax_issue"
+                                      }
+                                    }
+                                  ]
                                 }
-                              }
+                              ]
                             }
                           ]
                         }
@@ -1740,7 +1655,7 @@
                           }
                         },
                         {
-                          "type": "SEQ",
+                          "type": "CHOICE",
                           "members": [
                             {
                               "type": "SEQ",
@@ -1755,269 +1670,114 @@
                                   "value": "("
                                 },
                                 {
-                                  "type": "CHOICE",
-                                  "members": [
-                                    {
-                                      "type": "ALIAS",
-                                      "content": {
-                                        "type": "SYMBOL",
-                                        "name": "_block_close"
-                                      },
-                                      "named": false,
-                                      "value": ")"
-                                    },
-                                    {
-                                      "type": "SEQ",
-                                      "members": [
-                                        {
-                                          "type": "CHOICE",
-                                          "members": [
-                                            {
-                                              "type": "CHOICE",
-                                              "members": [
-                                                {
-                                                  "type": "SYMBOL",
-                                                  "name": "comment"
-                                                },
-                                                {
-                                                  "type": "FIELD",
-                                                  "name": "issue",
-                                                  "content": {
-                                                    "type": "ALIAS",
-                                                    "content": {
-                                                      "type": "SYMBOL",
-                                                      "name": "_unfinished_comment_issue"
-                                                    },
-                                                    "named": true,
-                                                    "value": "syntax_issue"
-                                                  }
-                                                }
-                                              ]
-                                            },
-                                            {
-                                              "type": "BLANK"
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "type": "FIELD",
-                                          "name": "issue",
-                                          "content": {
-                                            "type": "ALIAS",
-                                            "content": {
-                                              "type": "SYMBOL",
-                                              "name": "_unfinished_missing_block_close_issue"
-                                            },
-                                            "named": true,
-                                            "value": "syntax_issue"
-                                          }
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "SEQ",
-                                      "members": [
-                                        {
-                                          "type": "CHOICE",
-                                          "members": [
-                                            {
-                                              "type": "SYMBOL",
-                                              "name": "comment"
-                                            },
-                                            {
-                                              "type": "BLANK"
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "type": "SYMBOL",
-                                          "name": "_newline"
-                                        },
-                                        {
-                                          "type": "REPEAT",
-                                          "content": {
-                                            "type": "SEQ",
-                                            "members": [
-                                              {
-                                                "type": "CHOICE",
-                                                "members": [
-                                                  {
-                                                    "type": "CHOICE",
-                                                    "members": [
-                                                      {
-                                                        "type": "SYMBOL",
-                                                        "name": "comment"
-                                                      },
-                                                      {
-                                                        "type": "SEQ",
-                                                        "members": [
-                                                          {
-                                                            "type": "FIELD",
-                                                            "name": "spec",
-                                                            "content": {
-                                                              "type": "SYMBOL",
-                                                              "name": "use_spec"
-                                                            }
-                                                          },
-                                                          {
-                                                            "type": "CHOICE",
-                                                            "members": [
-                                                              {
-                                                                "type": "CHOICE",
-                                                                "members": [
-                                                                  {
-                                                                    "type": "SYMBOL",
-                                                                    "name": "comment"
-                                                                  },
-                                                                  {
-                                                                    "type": "FIELD",
-                                                                    "name": "issue",
-                                                                    "content": {
-                                                                      "type": "ALIAS",
-                                                                      "content": {
-                                                                        "type": "SYMBOL",
-                                                                        "name": "_unfinished_comment_issue"
-                                                                      },
-                                                                      "named": true,
-                                                                      "value": "syntax_issue"
-                                                                    }
-                                                                  }
-                                                                ]
-                                                              },
-                                                              {
-                                                                "type": "BLANK"
-                                                              }
-                                                            ]
-                                                          }
-                                                        ]
-                                                      }
-                                                    ]
-                                                  },
-                                                  {
-                                                    "type": "BLANK"
-                                                  }
-                                                ]
-                                              },
-                                              {
-                                                "type": "SYMBOL",
-                                                "name": "_newline"
-                                              }
-                                            ]
-                                          }
-                                        },
-                                        {
-                                          "type": "CHOICE",
-                                          "members": [
-                                            {
-                                              "type": "ALIAS",
-                                              "content": {
-                                                "type": "SYMBOL",
-                                                "name": "_block_close"
-                                              },
-                                              "named": false,
-                                              "value": ")"
-                                            },
-                                            {
-                                              "type": "SEQ",
-                                              "members": [
-                                                {
-                                                  "type": "CHOICE",
-                                                  "members": [
-                                                    {
-                                                      "type": "CHOICE",
-                                                      "members": [
-                                                        {
-                                                          "type": "SYMBOL",
-                                                          "name": "comment"
-                                                        },
-                                                        {
-                                                          "type": "SEQ",
-                                                          "members": [
-                                                            {
-                                                              "type": "FIELD",
-                                                              "name": "spec",
-                                                              "content": {
-                                                                "type": "SYMBOL",
-                                                                "name": "use_spec"
-                                                              }
-                                                            },
-                                                            {
-                                                              "type": "CHOICE",
-                                                              "members": [
-                                                                {
-                                                                  "type": "CHOICE",
-                                                                  "members": [
-                                                                    {
-                                                                      "type": "SYMBOL",
-                                                                      "name": "comment"
-                                                                    },
-                                                                    {
-                                                                      "type": "FIELD",
-                                                                      "name": "issue",
-                                                                      "content": {
-                                                                        "type": "ALIAS",
-                                                                        "content": {
-                                                                          "type": "SYMBOL",
-                                                                          "name": "_unfinished_comment_issue"
-                                                                        },
-                                                                        "named": true,
-                                                                        "value": "syntax_issue"
-                                                                      }
-                                                                    }
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "type": "BLANK"
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      "type": "BLANK"
-                                                    }
-                                                  ]
-                                                },
-                                                {
-                                                  "type": "FIELD",
-                                                  "name": "issue",
-                                                  "content": {
-                                                    "type": "ALIAS",
-                                                    "content": {
-                                                      "type": "SYMBOL",
-                                                      "name": "_unfinished_missing_block_close_issue"
-                                                    },
-                                                    "named": true,
-                                                    "value": "syntax_issue"
-                                                  }
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
+                                  "type": "SYMBOL",
+                                  "name": "_block_end"
                                 }
                               ]
                             },
                             {
-                              "type": "REPEAT",
-                              "content": {
-                                "type": "FIELD",
-                                "name": "issue",
-                                "content": {
-                                  "type": "ALIAS",
+                              "type": "SEQ",
+                              "members": [
+                                {
+                                  "type": "SYMBOL",
+                                  "name": "_block_start"
+                                },
+                                {
+                                  "type": "REPEAT",
                                   "content": {
-                                    "type": "SYMBOL",
-                                    "name": "_extra_issue"
-                                  },
-                                  "named": true,
-                                  "value": "syntax_issue"
+                                    "type": "CHOICE",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_newline"
+                                      },
+                                      {
+                                        "type": "SEQ",
+                                        "members": [
+                                          {
+                                            "type": "CHOICE",
+                                            "members": [
+                                              {
+                                                "type": "SYMBOL",
+                                                "name": "comment"
+                                              },
+                                              {
+                                                "type": "SEQ",
+                                                "members": [
+                                                  {
+                                                    "type": "FIELD",
+                                                    "name": "spec",
+                                                    "content": {
+                                                      "type": "SYMBOL",
+                                                      "name": "use_spec"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "CHOICE",
+                                                    "members": [
+                                                      {
+                                                        "type": "CHOICE",
+                                                        "members": [
+                                                          {
+                                                            "type": "SYMBOL",
+                                                            "name": "comment"
+                                                          },
+                                                          {
+                                                            "type": "FIELD",
+                                                            "name": "issue",
+                                                            "content": {
+                                                              "type": "ALIAS",
+                                                              "content": {
+                                                                "type": "SYMBOL",
+                                                                "name": "_unfinished_comment_issue"
+                                                              },
+                                                              "named": true,
+                                                              "value": "syntax_issue"
+                                                            }
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "BLANK"
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "SYMBOL",
+                                            "name": "_line_end"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "CHOICE",
+                                  "members": [
+                                    {
+                                      "type": "SYMBOL",
+                                      "name": "_block_end"
+                                    },
+                                    {
+                                      "type": "FIELD",
+                                      "name": "issue",
+                                      "content": {
+                                        "type": "ALIAS",
+                                        "content": {
+                                          "type": "SYMBOL",
+                                          "name": "_unfinished_missing_block_close_issue"
+                                        },
+                                        "named": true,
+                                        "value": "syntax_issue"
+                                      }
+                                    }
+                                  ]
                                 }
-                              }
+                              ]
                             }
                           ]
                         }
@@ -2150,7 +1910,7 @@
                           }
                         },
                         {
-                          "type": "SEQ",
+                          "type": "CHOICE",
                           "members": [
                             {
                               "type": "SEQ",
@@ -2165,279 +1925,119 @@
                                   "value": "("
                                 },
                                 {
-                                  "type": "CHOICE",
-                                  "members": [
-                                    {
-                                      "type": "ALIAS",
-                                      "content": {
-                                        "type": "SYMBOL",
-                                        "name": "_block_close"
-                                      },
-                                      "named": false,
-                                      "value": ")"
-                                    },
-                                    {
-                                      "type": "SEQ",
-                                      "members": [
-                                        {
-                                          "type": "CHOICE",
-                                          "members": [
-                                            {
-                                              "type": "CHOICE",
-                                              "members": [
-                                                {
-                                                  "type": "SYMBOL",
-                                                  "name": "comment"
-                                                },
-                                                {
-                                                  "type": "FIELD",
-                                                  "name": "issue",
-                                                  "content": {
-                                                    "type": "ALIAS",
-                                                    "content": {
-                                                      "type": "SYMBOL",
-                                                      "name": "_unfinished_comment_issue"
-                                                    },
-                                                    "named": true,
-                                                    "value": "syntax_issue"
-                                                  }
-                                                }
-                                              ]
-                                            },
-                                            {
-                                              "type": "BLANK"
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "type": "FIELD",
-                                          "name": "issue",
-                                          "content": {
-                                            "type": "ALIAS",
-                                            "content": {
-                                              "type": "SYMBOL",
-                                              "name": "_unfinished_missing_block_close_issue"
-                                            },
-                                            "named": true,
-                                            "value": "syntax_issue"
-                                          }
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "SEQ",
-                                      "members": [
-                                        {
-                                          "type": "CHOICE",
-                                          "members": [
-                                            {
-                                              "type": "SYMBOL",
-                                              "name": "comment"
-                                            },
-                                            {
-                                              "type": "BLANK"
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "type": "SYMBOL",
-                                          "name": "_newline"
-                                        },
-                                        {
-                                          "type": "REPEAT",
-                                          "content": {
-                                            "type": "SEQ",
-                                            "members": [
-                                              {
-                                                "type": "CHOICE",
-                                                "members": [
-                                                  {
-                                                    "type": "CHOICE",
-                                                    "members": [
-                                                      {
-                                                        "type": "SYMBOL",
-                                                        "name": "comment"
-                                                      },
-                                                      {
-                                                        "type": "SEQ",
-                                                        "members": [
-                                                          {
-                                                            "type": "FIELD",
-                                                            "name": "spec",
-                                                            "content": {
-                                                              "type": "ALIAS",
-                                                              "content": {
-                                                                "type": "SYMBOL",
-                                                                "name": "block_replace_spec"
-                                                              },
-                                                              "named": true,
-                                                              "value": "replace_spec"
-                                                            }
-                                                          },
-                                                          {
-                                                            "type": "CHOICE",
-                                                            "members": [
-                                                              {
-                                                                "type": "CHOICE",
-                                                                "members": [
-                                                                  {
-                                                                    "type": "SYMBOL",
-                                                                    "name": "comment"
-                                                                  },
-                                                                  {
-                                                                    "type": "FIELD",
-                                                                    "name": "issue",
-                                                                    "content": {
-                                                                      "type": "ALIAS",
-                                                                      "content": {
-                                                                        "type": "SYMBOL",
-                                                                        "name": "_unfinished_comment_issue"
-                                                                      },
-                                                                      "named": true,
-                                                                      "value": "syntax_issue"
-                                                                    }
-                                                                  }
-                                                                ]
-                                                              },
-                                                              {
-                                                                "type": "BLANK"
-                                                              }
-                                                            ]
-                                                          }
-                                                        ]
-                                                      }
-                                                    ]
-                                                  },
-                                                  {
-                                                    "type": "BLANK"
-                                                  }
-                                                ]
-                                              },
-                                              {
-                                                "type": "SYMBOL",
-                                                "name": "_newline"
-                                              }
-                                            ]
-                                          }
-                                        },
-                                        {
-                                          "type": "CHOICE",
-                                          "members": [
-                                            {
-                                              "type": "ALIAS",
-                                              "content": {
-                                                "type": "SYMBOL",
-                                                "name": "_block_close"
-                                              },
-                                              "named": false,
-                                              "value": ")"
-                                            },
-                                            {
-                                              "type": "SEQ",
-                                              "members": [
-                                                {
-                                                  "type": "CHOICE",
-                                                  "members": [
-                                                    {
-                                                      "type": "CHOICE",
-                                                      "members": [
-                                                        {
-                                                          "type": "SYMBOL",
-                                                          "name": "comment"
-                                                        },
-                                                        {
-                                                          "type": "SEQ",
-                                                          "members": [
-                                                            {
-                                                              "type": "FIELD",
-                                                              "name": "spec",
-                                                              "content": {
-                                                                "type": "ALIAS",
-                                                                "content": {
-                                                                  "type": "SYMBOL",
-                                                                  "name": "block_replace_spec"
-                                                                },
-                                                                "named": true,
-                                                                "value": "replace_spec"
-                                                              }
-                                                            },
-                                                            {
-                                                              "type": "CHOICE",
-                                                              "members": [
-                                                                {
-                                                                  "type": "CHOICE",
-                                                                  "members": [
-                                                                    {
-                                                                      "type": "SYMBOL",
-                                                                      "name": "comment"
-                                                                    },
-                                                                    {
-                                                                      "type": "FIELD",
-                                                                      "name": "issue",
-                                                                      "content": {
-                                                                        "type": "ALIAS",
-                                                                        "content": {
-                                                                          "type": "SYMBOL",
-                                                                          "name": "_unfinished_comment_issue"
-                                                                        },
-                                                                        "named": true,
-                                                                        "value": "syntax_issue"
-                                                                      }
-                                                                    }
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "type": "BLANK"
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      "type": "BLANK"
-                                                    }
-                                                  ]
-                                                },
-                                                {
-                                                  "type": "FIELD",
-                                                  "name": "issue",
-                                                  "content": {
-                                                    "type": "ALIAS",
-                                                    "content": {
-                                                      "type": "SYMBOL",
-                                                      "name": "_unfinished_missing_block_close_issue"
-                                                    },
-                                                    "named": true,
-                                                    "value": "syntax_issue"
-                                                  }
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
+                                  "type": "SYMBOL",
+                                  "name": "_block_end"
                                 }
                               ]
                             },
                             {
-                              "type": "REPEAT",
-                              "content": {
-                                "type": "FIELD",
-                                "name": "issue",
-                                "content": {
-                                  "type": "ALIAS",
+                              "type": "SEQ",
+                              "members": [
+                                {
+                                  "type": "SYMBOL",
+                                  "name": "_block_start"
+                                },
+                                {
+                                  "type": "REPEAT",
                                   "content": {
-                                    "type": "SYMBOL",
-                                    "name": "_extra_issue"
-                                  },
-                                  "named": true,
-                                  "value": "syntax_issue"
+                                    "type": "CHOICE",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_newline"
+                                      },
+                                      {
+                                        "type": "SEQ",
+                                        "members": [
+                                          {
+                                            "type": "CHOICE",
+                                            "members": [
+                                              {
+                                                "type": "SYMBOL",
+                                                "name": "comment"
+                                              },
+                                              {
+                                                "type": "SEQ",
+                                                "members": [
+                                                  {
+                                                    "type": "FIELD",
+                                                    "name": "spec",
+                                                    "content": {
+                                                      "type": "ALIAS",
+                                                      "content": {
+                                                        "type": "SYMBOL",
+                                                        "name": "block_replace_spec"
+                                                      },
+                                                      "named": true,
+                                                      "value": "replace_spec"
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "CHOICE",
+                                                    "members": [
+                                                      {
+                                                        "type": "CHOICE",
+                                                        "members": [
+                                                          {
+                                                            "type": "SYMBOL",
+                                                            "name": "comment"
+                                                          },
+                                                          {
+                                                            "type": "FIELD",
+                                                            "name": "issue",
+                                                            "content": {
+                                                              "type": "ALIAS",
+                                                              "content": {
+                                                                "type": "SYMBOL",
+                                                                "name": "_unfinished_comment_issue"
+                                                              },
+                                                              "named": true,
+                                                              "value": "syntax_issue"
+                                                            }
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "BLANK"
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "SYMBOL",
+                                            "name": "_line_end"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "CHOICE",
+                                  "members": [
+                                    {
+                                      "type": "SYMBOL",
+                                      "name": "_block_end"
+                                    },
+                                    {
+                                      "type": "FIELD",
+                                      "name": "issue",
+                                      "content": {
+                                        "type": "ALIAS",
+                                        "content": {
+                                          "type": "SYMBOL",
+                                          "name": "_unfinished_missing_block_close_issue"
+                                        },
+                                        "named": true,
+                                        "value": "syntax_issue"
+                                      }
+                                    }
+                                  ]
                                 }
-                              }
+                              ]
                             }
                           ]
                         }
@@ -2511,53 +2111,182 @@
           "type": "SEQ",
           "members": [
             {
+              "type": "FIELD",
+              "name": "issue",
+              "content": {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_omitted_path_issue"
+                },
+                "named": true,
+                "value": "syntax_issue"
+              }
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_arrow"
+              },
+              "named": false,
+              "value": "=>"
+            },
+            {
               "type": "CHOICE",
               "members": [
                 {
-                  "type": "SEQ",
+                  "type": "CHOICE",
                   "members": [
                     {
-                      "type": "FIELD",
-                      "name": "old_path",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "module_path"
-                      }
-                    },
-                    {
-                      "type": "CHOICE",
+                      "type": "SEQ",
                       "members": [
                         {
-                          "type": "SEQ",
+                          "type": "CHOICE",
                           "members": [
                             {
-                              "type": "FIELD",
-                              "name": "old_version",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "version"
-                              }
-                            },
-                            {
-                              "type": "REPEAT",
-                              "content": {
-                                "type": "FIELD",
-                                "name": "issue",
-                                "content": {
-                                  "type": "ALIAS",
+                              "type": "SEQ",
+                              "members": [
+                                {
+                                  "type": "SYMBOL",
+                                  "name": "_local"
+                                },
+                                {
+                                  "type": "FIELD",
+                                  "name": "new_path",
                                   "content": {
                                     "type": "SYMBOL",
-                                    "name": "_extra_issue"
-                                  },
-                                  "named": true,
-                                  "value": "syntax_issue"
+                                    "name": "file_path"
+                                  }
                                 }
+                              ]
+                            },
+                            {
+                              "type": "FIELD",
+                              "name": "issue",
+                              "content": {
+                                "type": "ALIAS",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "_stray_open_issue"
+                                },
+                                "named": true,
+                                "value": "syntax_issue"
                               }
                             }
                           ]
                         },
                         {
-                          "type": "BLANK"
+                          "type": "REPEAT",
+                          "content": {
+                            "type": "FIELD",
+                            "name": "issue",
+                            "content": {
+                              "type": "ALIAS",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "_extra_issue"
+                              },
+                              "named": true,
+                              "value": "syntax_issue"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "SEQ",
+                      "members": [
+                        {
+                          "type": "FIELD",
+                          "name": "new_path",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "module_path"
+                          }
+                        },
+                        {
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SEQ",
+                              "members": [
+                                {
+                                  "type": "CHOICE",
+                                  "members": [
+                                    {
+                                      "type": "FIELD",
+                                      "name": "new_version",
+                                      "content": {
+                                        "type": "SYMBOL",
+                                        "name": "version"
+                                      }
+                                    },
+                                    {
+                                      "type": "FIELD",
+                                      "name": "issue",
+                                      "content": {
+                                        "type": "ALIAS",
+                                        "content": {
+                                          "type": "SYMBOL",
+                                          "name": "_stray_open_issue"
+                                        },
+                                        "named": true,
+                                        "value": "syntax_issue"
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "REPEAT",
+                                  "content": {
+                                    "type": "FIELD",
+                                    "name": "issue",
+                                    "content": {
+                                      "type": "ALIAS",
+                                      "content": {
+                                        "type": "SYMBOL",
+                                        "name": "_extra_issue"
+                                      },
+                                      "named": true,
+                                      "value": "syntax_issue"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "CHOICE",
+                              "members": [
+                                {
+                                  "type": "FIELD",
+                                  "name": "issue",
+                                  "content": {
+                                    "type": "ALIAS",
+                                    "content": {
+                                      "type": "SYMBOL",
+                                      "name": "_missing_version_issue"
+                                    },
+                                    "named": true,
+                                    "value": "syntax_issue"
+                                  }
+                                },
+                                {
+                                  "type": "FIELD",
+                                  "name": "issue",
+                                  "content": {
+                                    "type": "ALIAS",
+                                    "content": {
+                                      "type": "SYMBOL",
+                                      "name": "_unfinished_missing_version_issue"
+                                    },
+                                    "named": true,
+                                    "value": "syntax_issue"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
                         }
                       ]
                     }
@@ -2570,11 +2299,61 @@
                     "type": "ALIAS",
                     "content": {
                       "type": "SYMBOL",
-                      "name": "_omitted_path_issue"
+                      "name": "_missing_replacement_issue"
                     },
                     "named": true,
                     "value": "syntax_issue"
                   }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "old_path",
+              "content": {
+                "type": "SYMBOL",
+                "name": "module_path"
+              }
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "old_version",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "version"
+                      }
+                    },
+                    {
+                      "type": "REPEAT",
+                      "content": {
+                        "type": "FIELD",
+                        "name": "issue",
+                        "content": {
+                          "type": "ALIAS",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_extra_issue"
+                          },
+                          "named": true,
+                          "value": "syntax_issue"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "BLANK"
                 }
               ]
             },
@@ -2585,17 +2364,17 @@
                   "type": "SEQ",
                   "members": [
                     {
+                      "type": "SYMBOL",
+                      "name": "_replace_arrow"
+                    },
+                    {
                       "type": "CHOICE",
                       "members": [
                         {
-                          "type": "SEQ",
+                          "type": "CHOICE",
                           "members": [
                             {
-                              "type": "SYMBOL",
-                              "name": "_replace_arrow"
-                            },
-                            {
-                              "type": "CHOICE",
+                              "type": "SEQ",
                               "members": [
                                 {
                                   "type": "CHOICE",
@@ -2614,76 +2393,6 @@
                                             "type": "SYMBOL",
                                             "name": "file_path"
                                           }
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "SEQ",
-                                      "members": [
-                                        {
-                                          "type": "FIELD",
-                                          "name": "new_path",
-                                          "content": {
-                                            "type": "SYMBOL",
-                                            "name": "module_path"
-                                          }
-                                        },
-                                        {
-                                          "type": "CHOICE",
-                                          "members": [
-                                            {
-                                              "type": "FIELD",
-                                              "name": "new_version",
-                                              "content": {
-                                                "type": "SYMBOL",
-                                                "name": "version"
-                                              }
-                                            },
-                                            {
-                                              "type": "CHOICE",
-                                              "members": [
-                                                {
-                                                  "type": "FIELD",
-                                                  "name": "issue",
-                                                  "content": {
-                                                    "type": "ALIAS",
-                                                    "content": {
-                                                      "type": "SYMBOL",
-                                                      "name": "_missing_version_issue"
-                                                    },
-                                                    "named": true,
-                                                    "value": "syntax_issue"
-                                                  }
-                                                },
-                                                {
-                                                  "type": "FIELD",
-                                                  "name": "issue",
-                                                  "content": {
-                                                    "type": "ALIAS",
-                                                    "content": {
-                                                      "type": "SYMBOL",
-                                                      "name": "_unfinished_missing_version_issue"
-                                                    },
-                                                    "named": true,
-                                                    "value": "syntax_issue"
-                                                  }
-                                                }
-                                              ]
-                                            },
-                                            {
-                                              "type": "FIELD",
-                                              "name": "issue",
-                                              "content": {
-                                                "type": "ALIAS",
-                                                "content": {
-                                                  "type": "SYMBOL",
-                                                  "name": "_stray_open_issue"
-                                                },
-                                                "named": true,
-                                                "value": "syntax_issue"
-                                              }
-                                            }
-                                          ]
                                         }
                                       ]
                                     },
@@ -2703,134 +2412,49 @@
                                   ]
                                 },
                                 {
+                                  "type": "REPEAT",
+                                  "content": {
+                                    "type": "FIELD",
+                                    "name": "issue",
+                                    "content": {
+                                      "type": "ALIAS",
+                                      "content": {
+                                        "type": "SYMBOL",
+                                        "name": "_extra_issue"
+                                      },
+                                      "named": true,
+                                      "value": "syntax_issue"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "SEQ",
+                              "members": [
+                                {
+                                  "type": "FIELD",
+                                  "name": "new_path",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "module_path"
+                                  }
+                                },
+                                {
                                   "type": "CHOICE",
                                   "members": [
                                     {
-                                      "type": "FIELD",
-                                      "name": "issue",
-                                      "content": {
-                                        "type": "ALIAS",
-                                        "content": {
-                                          "type": "SYMBOL",
-                                          "name": "_missing_replacement_issue"
-                                        },
-                                        "named": true,
-                                        "value": "syntax_issue"
-                                      }
-                                    },
-                                    {
-                                      "type": "FIELD",
-                                      "name": "issue",
-                                      "content": {
-                                        "type": "ALIAS",
-                                        "content": {
-                                          "type": "SYMBOL",
-                                          "name": "_unfinished_missing_replacement_issue"
-                                        },
-                                        "named": true,
-                                        "value": "syntax_issue"
-                                      }
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "SEQ",
-                          "members": [
-                            {
-                              "type": "CHOICE",
-                              "members": [
-                                {
-                                  "type": "FIELD",
-                                  "name": "issue",
-                                  "content": {
-                                    "type": "ALIAS",
-                                    "content": {
-                                      "type": "SYMBOL",
-                                      "name": "_invalid_arrow_issue"
-                                    },
-                                    "named": true,
-                                    "value": "syntax_issue"
-                                  }
-                                },
-                                {
-                                  "type": "FIELD",
-                                  "name": "issue",
-                                  "content": {
-                                    "type": "ALIAS",
-                                    "content": {
-                                      "type": "SYMBOL",
-                                      "name": "_unfinished_invalid_arrow_issue"
-                                    },
-                                    "named": true,
-                                    "value": "syntax_issue"
-                                  }
-                                }
-                              ]
-                            },
-                            {
-                              "type": "SYMBOL",
-                              "name": "_word_end"
-                            },
-                            {
-                              "type": "CHOICE",
-                              "members": [
-                                {
-                                  "type": "SEQ",
-                                  "members": [
-                                    {
-                                      "type": "SYMBOL",
-                                      "name": "_local"
-                                    },
-                                    {
-                                      "type": "FIELD",
-                                      "name": "new_path",
-                                      "content": {
-                                        "type": "SYMBOL",
-                                        "name": "file_path"
-                                      }
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "SEQ",
-                                  "members": [
-                                    {
-                                      "type": "FIELD",
-                                      "name": "new_path",
-                                      "content": {
-                                        "type": "SYMBOL",
-                                        "name": "module_path"
-                                      }
-                                    },
-                                    {
-                                      "type": "CHOICE",
+                                      "type": "SEQ",
                                       "members": [
-                                        {
-                                          "type": "FIELD",
-                                          "name": "new_version",
-                                          "content": {
-                                            "type": "SYMBOL",
-                                            "name": "version"
-                                          }
-                                        },
                                         {
                                           "type": "CHOICE",
                                           "members": [
                                             {
                                               "type": "FIELD",
-                                              "name": "issue",
+                                              "name": "new_version",
                                               "content": {
-                                                "type": "ALIAS",
-                                                "content": {
-                                                  "type": "SYMBOL",
-                                                  "name": "_missing_version_issue"
-                                                },
-                                                "named": true,
-                                                "value": "syntax_issue"
+                                                "type": "SYMBOL",
+                                                "name": "version"
                                               }
                                             },
                                             {
@@ -2840,7 +2464,7 @@
                                                 "type": "ALIAS",
                                                 "content": {
                                                   "type": "SYMBOL",
-                                                  "name": "_unfinished_missing_version_issue"
+                                                  "name": "_stray_open_issue"
                                                 },
                                                 "named": true,
                                                 "value": "syntax_issue"
@@ -2849,13 +2473,47 @@
                                           ]
                                         },
                                         {
+                                          "type": "REPEAT",
+                                          "content": {
+                                            "type": "FIELD",
+                                            "name": "issue",
+                                            "content": {
+                                              "type": "ALIAS",
+                                              "content": {
+                                                "type": "SYMBOL",
+                                                "name": "_extra_issue"
+                                              },
+                                              "named": true,
+                                              "value": "syntax_issue"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "CHOICE",
+                                      "members": [
+                                        {
                                           "type": "FIELD",
                                           "name": "issue",
                                           "content": {
                                             "type": "ALIAS",
                                             "content": {
                                               "type": "SYMBOL",
-                                              "name": "_stray_open_issue"
+                                              "name": "_missing_version_issue"
+                                            },
+                                            "named": true,
+                                            "value": "syntax_issue"
+                                          }
+                                        },
+                                        {
+                                          "type": "FIELD",
+                                          "name": "issue",
+                                          "content": {
+                                            "type": "ALIAS",
+                                            "content": {
+                                              "type": "SYMBOL",
+                                              "name": "_unfinished_missing_version_issue"
                                             },
                                             "named": true,
                                             "value": "syntax_issue"
@@ -2864,308 +2522,26 @@
                                       ]
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "FIELD",
-                                  "name": "issue",
-                                  "content": {
-                                    "type": "ALIAS",
-                                    "content": {
-                                      "type": "SYMBOL",
-                                      "name": "_stray_open_issue"
-                                    },
-                                    "named": true,
-                                    "value": "syntax_issue"
-                                  }
                                 }
                               ]
                             }
                           ]
                         },
                         {
-                          "type": "FIELD",
-                          "name": "issue",
-                          "content": {
-                            "type": "ALIAS",
-                            "content": {
-                              "type": "SYMBOL",
-                              "name": "_stray_open_issue"
-                            },
-                            "named": true,
-                            "value": "syntax_issue"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "type": "REPEAT",
-                      "content": {
-                        "type": "FIELD",
-                        "name": "issue",
-                        "content": {
-                          "type": "ALIAS",
-                          "content": {
-                            "type": "SYMBOL",
-                            "name": "_extra_issue"
-                          },
-                          "named": true,
-                          "value": "syntax_issue"
-                        }
-                      }
-                    }
-                  ]
-                },
-                {
-                  "type": "SEQ",
-                  "members": [
-                    {
-                      "type": "CHOICE",
-                      "members": [
-                        {
-                          "type": "FIELD",
-                          "name": "issue",
-                          "content": {
-                            "type": "ALIAS",
-                            "content": {
-                              "type": "SYMBOL",
-                              "name": "_invalid_arrow_issue"
-                            },
-                            "named": true,
-                            "value": "syntax_issue"
-                          }
-                        },
-                        {
-                          "type": "FIELD",
-                          "name": "issue",
-                          "content": {
-                            "type": "ALIAS",
-                            "content": {
-                              "type": "SYMBOL",
-                              "name": "_unfinished_invalid_arrow_issue"
-                            },
-                            "named": true,
-                            "value": "syntax_issue"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "type": "CHOICE",
-                      "members": [
-                        {
-                          "type": "SYMBOL",
-                          "name": "_word_end"
-                        },
-                        {
-                          "type": "SYMBOL",
-                          "name": "_stray_end"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "issue",
-                      "content": {
-                        "type": "ALIAS",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_missing_arrow_issue"
-                        },
-                        "named": true,
-                        "value": "syntax_issue"
-                      }
-                    },
-                    {
-                      "type": "FIELD",
-                      "name": "issue",
-                      "content": {
-                        "type": "ALIAS",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_unfinished_missing_arrow_issue"
-                        },
-                        "named": true,
-                        "value": "syntax_issue"
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SEQ",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "issue",
-                      "content": {
-                        "type": "ALIAS",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_unfinished_omitted_path_issue"
-                        },
-                        "named": true,
-                        "value": "syntax_issue"
-                      }
-                    },
-                    {
-                      "type": "ALIAS",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "_arrow"
-                      },
-                      "named": false,
-                      "value": "=>"
-                    }
-                  ]
-                },
-                {
-                  "type": "SEQ",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "old_path",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "module_path"
-                      }
-                    },
-                    {
-                      "type": "SYMBOL",
-                      "name": "_unfinished_omitted_version"
-                    },
-                    {
-                      "type": "ALIAS",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "_arrow"
-                      },
-                      "named": false,
-                      "value": "=>"
-                    },
-                    {
-                      "type": "CHOICE",
-                      "members": [
-                        {
-                          "type": "FIELD",
-                          "name": "issue",
-                          "content": {
-                            "type": "ALIAS",
-                            "content": {
-                              "type": "SYMBOL",
-                              "name": "_omitted_space_issue"
-                            },
-                            "named": true,
-                            "value": "syntax_issue"
-                          }
-                        },
-                        {
-                          "type": "FIELD",
-                          "name": "issue",
-                          "content": {
-                            "type": "ALIAS",
-                            "content": {
-                              "type": "SYMBOL",
-                              "name": "_unfinished_omitted_space_issue"
-                            },
-                            "named": true,
-                            "value": "syntax_issue"
-                          }
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "SEQ",
-                      "members": [
-                        {
-                          "type": "SYMBOL",
-                          "name": "_local"
-                        },
-                        {
-                          "type": "FIELD",
-                          "name": "new_path",
-                          "content": {
-                            "type": "SYMBOL",
-                            "name": "file_path"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "type": "SEQ",
-                      "members": [
-                        {
-                          "type": "FIELD",
-                          "name": "new_path",
-                          "content": {
-                            "type": "SYMBOL",
-                            "name": "module_path"
-                          }
-                        },
-                        {
                           "type": "CHOICE",
                           "members": [
                             {
                               "type": "FIELD",
-                              "name": "new_version",
+                              "name": "issue",
                               "content": {
-                                "type": "SYMBOL",
-                                "name": "version"
-                              }
-                            },
-                            {
-                              "type": "CHOICE",
-                              "members": [
-                                {
-                                  "type": "FIELD",
-                                  "name": "issue",
-                                  "content": {
-                                    "type": "ALIAS",
-                                    "content": {
-                                      "type": "SYMBOL",
-                                      "name": "_missing_version_issue"
-                                    },
-                                    "named": true,
-                                    "value": "syntax_issue"
-                                  }
+                                "type": "ALIAS",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "_missing_replacement_issue"
                                 },
-                                {
-                                  "type": "FIELD",
-                                  "name": "issue",
-                                  "content": {
-                                    "type": "ALIAS",
-                                    "content": {
-                                      "type": "SYMBOL",
-                                      "name": "_unfinished_missing_version_issue"
-                                    },
-                                    "named": true,
-                                    "value": "syntax_issue"
-                                  }
-                                }
-                              ]
+                                "named": true,
+                                "value": "syntax_issue"
+                              }
                             },
                             {
                               "type": "FIELD",
@@ -3174,7 +2550,7 @@
                                 "type": "ALIAS",
                                 "content": {
                                   "type": "SYMBOL",
-                                  "name": "_stray_open_issue"
+                                  "name": "_unfinished_missing_replacement_issue"
                                 },
                                 "named": true,
                                 "value": "syntax_issue"
@@ -3183,160 +2559,25 @@
                           ]
                         }
                       ]
-                    },
-                    {
-                      "type": "FIELD",
-                      "name": "issue",
-                      "content": {
-                        "type": "ALIAS",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_stray_open_issue"
-                        },
-                        "named": true,
-                        "value": "syntax_issue"
-                      }
                     }
                   ]
                 },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "issue",
-                      "content": {
-                        "type": "ALIAS",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_missing_replacement_issue"
-                        },
-                        "named": true,
-                        "value": "syntax_issue"
-                      }
-                    },
-                    {
-                      "type": "FIELD",
-                      "name": "issue",
-                      "content": {
-                        "type": "ALIAS",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_unfinished_missing_replacement_issue"
-                        },
-                        "named": true,
-                        "value": "syntax_issue"
-                      }
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "FIELD",
-                  "name": "issue",
-                  "content": {
-                    "type": "ALIAS",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "_unfinished_extra_issue"
-                    },
-                    "named": true,
-                    "value": "syntax_issue"
-                  }
-                },
-                {
-                  "type": "BLANK"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    "block_replace_spec": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "CHOICE",
-              "members": [
                 {
                   "type": "SEQ",
                   "members": [
                     {
                       "type": "FIELD",
-                      "name": "old_path",
+                      "name": "issue",
                       "content": {
-                        "type": "SYMBOL",
-                        "name": "module_path"
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_invalid_arrow_issue"
+                        },
+                        "named": true,
+                        "value": "syntax_issue"
                       }
                     },
-                    {
-                      "type": "CHOICE",
-                      "members": [
-                        {
-                          "type": "SEQ",
-                          "members": [
-                            {
-                              "type": "FIELD",
-                              "name": "old_version",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "version"
-                              }
-                            },
-                            {
-                              "type": "REPEAT",
-                              "content": {
-                                "type": "FIELD",
-                                "name": "issue",
-                                "content": {
-                                  "type": "ALIAS",
-                                  "content": {
-                                    "type": "SYMBOL",
-                                    "name": "_extra_issue"
-                                  },
-                                  "named": true,
-                                  "value": "syntax_issue"
-                                }
-                              }
-                            }
-                          ]
-                        },
-                        {
-                          "type": "BLANK"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "FIELD",
-                  "name": "issue",
-                  "content": {
-                    "type": "ALIAS",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "_omitted_path_issue"
-                    },
-                    "named": true,
-                    "value": "syntax_issue"
-                  }
-                }
-              ]
-            },
-            {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SEQ",
-                  "members": [
                     {
                       "type": "CHOICE",
                       "members": [
@@ -3345,7 +2586,7 @@
                           "members": [
                             {
                               "type": "SYMBOL",
-                              "name": "_replace_arrow"
+                              "name": "_word_end"
                             },
                             {
                               "type": "CHOICE",
@@ -3357,15 +2598,54 @@
                                       "type": "SEQ",
                                       "members": [
                                         {
-                                          "type": "SYMBOL",
-                                          "name": "_local"
+                                          "type": "CHOICE",
+                                          "members": [
+                                            {
+                                              "type": "SEQ",
+                                              "members": [
+                                                {
+                                                  "type": "SYMBOL",
+                                                  "name": "_local"
+                                                },
+                                                {
+                                                  "type": "FIELD",
+                                                  "name": "new_path",
+                                                  "content": {
+                                                    "type": "SYMBOL",
+                                                    "name": "file_path"
+                                                  }
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "FIELD",
+                                              "name": "issue",
+                                              "content": {
+                                                "type": "ALIAS",
+                                                "content": {
+                                                  "type": "SYMBOL",
+                                                  "name": "_stray_open_issue"
+                                                },
+                                                "named": true,
+                                                "value": "syntax_issue"
+                                              }
+                                            }
+                                          ]
                                         },
                                         {
-                                          "type": "FIELD",
-                                          "name": "new_path",
+                                          "type": "REPEAT",
                                           "content": {
-                                            "type": "SYMBOL",
-                                            "name": "file_path"
+                                            "type": "FIELD",
+                                            "name": "issue",
+                                            "content": {
+                                              "type": "ALIAS",
+                                              "content": {
+                                                "type": "SYMBOL",
+                                                "name": "_extra_issue"
+                                              },
+                                              "named": true,
+                                              "value": "syntax_issue"
+                                            }
                                           }
                                         }
                                       ]
@@ -3385,12 +2665,51 @@
                                           "type": "CHOICE",
                                           "members": [
                                             {
-                                              "type": "FIELD",
-                                              "name": "new_version",
-                                              "content": {
-                                                "type": "SYMBOL",
-                                                "name": "version"
-                                              }
+                                              "type": "SEQ",
+                                              "members": [
+                                                {
+                                                  "type": "CHOICE",
+                                                  "members": [
+                                                    {
+                                                      "type": "FIELD",
+                                                      "name": "new_version",
+                                                      "content": {
+                                                        "type": "SYMBOL",
+                                                        "name": "version"
+                                                      }
+                                                    },
+                                                    {
+                                                      "type": "FIELD",
+                                                      "name": "issue",
+                                                      "content": {
+                                                        "type": "ALIAS",
+                                                        "content": {
+                                                          "type": "SYMBOL",
+                                                          "name": "_stray_open_issue"
+                                                        },
+                                                        "named": true,
+                                                        "value": "syntax_issue"
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "REPEAT",
+                                                  "content": {
+                                                    "type": "FIELD",
+                                                    "name": "issue",
+                                                    "content": {
+                                                      "type": "ALIAS",
+                                                      "content": {
+                                                        "type": "SYMBOL",
+                                                        "name": "_extra_issue"
+                                                      },
+                                                      "named": true,
+                                                      "value": "syntax_issue"
+                                                    }
+                                                  }
+                                                }
+                                              ]
                                             },
                                             {
                                               "type": "CHOICE",
@@ -3430,160 +2749,57 @@
                                   ]
                                 },
                                 {
-                                  "type": "CHOICE",
-                                  "members": [
-                                    {
-                                      "type": "FIELD",
-                                      "name": "issue",
-                                      "content": {
-                                        "type": "ALIAS",
-                                        "content": {
-                                          "type": "SYMBOL",
-                                          "name": "_missing_replacement_issue"
-                                        },
-                                        "named": true,
-                                        "value": "syntax_issue"
-                                      }
-                                    },
-                                    {
-                                      "type": "FIELD",
-                                      "name": "issue",
-                                      "content": {
-                                        "type": "ALIAS",
-                                        "content": {
-                                          "type": "SYMBOL",
-                                          "name": "_unfinished_missing_replacement_issue"
-                                        },
-                                        "named": true,
-                                        "value": "syntax_issue"
-                                      }
-                                    }
-                                  ]
+                                  "type": "BLANK"
                                 }
                               ]
                             }
                           ]
                         },
                         {
-                          "type": "SEQ",
-                          "members": [
-                            {
-                              "type": "CHOICE",
-                              "members": [
-                                {
-                                  "type": "FIELD",
-                                  "name": "issue",
-                                  "content": {
-                                    "type": "ALIAS",
-                                    "content": {
-                                      "type": "SYMBOL",
-                                      "name": "_invalid_arrow_issue"
-                                    },
-                                    "named": true,
-                                    "value": "syntax_issue"
-                                  }
-                                },
-                                {
-                                  "type": "FIELD",
-                                  "name": "issue",
-                                  "content": {
-                                    "type": "ALIAS",
-                                    "content": {
-                                      "type": "SYMBOL",
-                                      "name": "_unfinished_invalid_arrow_issue"
-                                    },
-                                    "named": true,
-                                    "value": "syntax_issue"
-                                  }
-                                }
-                              ]
-                            },
-                            {
-                              "type": "SYMBOL",
-                              "name": "_word_end"
-                            },
-                            {
-                              "type": "CHOICE",
-                              "members": [
-                                {
-                                  "type": "SEQ",
-                                  "members": [
-                                    {
-                                      "type": "SYMBOL",
-                                      "name": "_local"
-                                    },
-                                    {
-                                      "type": "FIELD",
-                                      "name": "new_path",
-                                      "content": {
-                                        "type": "SYMBOL",
-                                        "name": "file_path"
-                                      }
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "SEQ",
-                                  "members": [
-                                    {
-                                      "type": "FIELD",
-                                      "name": "new_path",
-                                      "content": {
-                                        "type": "SYMBOL",
-                                        "name": "module_path"
-                                      }
-                                    },
-                                    {
-                                      "type": "CHOICE",
-                                      "members": [
-                                        {
-                                          "type": "FIELD",
-                                          "name": "new_version",
-                                          "content": {
-                                            "type": "SYMBOL",
-                                            "name": "version"
-                                          }
-                                        },
-                                        {
-                                          "type": "CHOICE",
-                                          "members": [
-                                            {
-                                              "type": "FIELD",
-                                              "name": "issue",
-                                              "content": {
-                                                "type": "ALIAS",
-                                                "content": {
-                                                  "type": "SYMBOL",
-                                                  "name": "_missing_version_issue"
-                                                },
-                                                "named": true,
-                                                "value": "syntax_issue"
-                                              }
-                                            },
-                                            {
-                                              "type": "FIELD",
-                                              "name": "issue",
-                                              "content": {
-                                                "type": "ALIAS",
-                                                "content": {
-                                                  "type": "SYMBOL",
-                                                  "name": "_unfinished_missing_version_issue"
-                                                },
-                                                "named": true,
-                                                "value": "syntax_issue"
-                                              }
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
+                          "type": "SYMBOL",
+                          "name": "_stray_end"
                         }
                       ]
+                    }
+                  ]
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "issue",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_unfinished_invalid_arrow_issue"
+                        },
+                        "named": true,
+                        "value": "syntax_issue"
+                      }
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_word_end"
+                    }
+                  ]
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "issue",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_stray_open_issue"
+                        },
+                        "named": true,
+                        "value": "syntax_issue"
+                      }
                     },
                     {
                       "type": "REPEAT",
@@ -3600,55 +2816,6 @@
                           "value": "syntax_issue"
                         }
                       }
-                    }
-                  ]
-                },
-                {
-                  "type": "SEQ",
-                  "members": [
-                    {
-                      "type": "CHOICE",
-                      "members": [
-                        {
-                          "type": "FIELD",
-                          "name": "issue",
-                          "content": {
-                            "type": "ALIAS",
-                            "content": {
-                              "type": "SYMBOL",
-                              "name": "_invalid_arrow_issue"
-                            },
-                            "named": true,
-                            "value": "syntax_issue"
-                          }
-                        },
-                        {
-                          "type": "FIELD",
-                          "name": "issue",
-                          "content": {
-                            "type": "ALIAS",
-                            "content": {
-                              "type": "SYMBOL",
-                              "name": "_unfinished_invalid_arrow_issue"
-                            },
-                            "named": true,
-                            "value": "syntax_issue"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "type": "CHOICE",
-                      "members": [
-                        {
-                          "type": "SYMBOL",
-                          "name": "_word_end"
-                        },
-                        {
-                          "type": "SYMBOL",
-                          "name": "_stray_end"
-                        }
-                      ]
                     }
                   ]
                 },
@@ -3783,21 +2950,213 @@
               "type": "CHOICE",
               "members": [
                 {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SEQ",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "_local"
+                            },
+                            {
+                              "type": "FIELD",
+                              "name": "new_path",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "file_path"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "SEQ",
+                          "members": [
+                            {
+                              "type": "FIELD",
+                              "name": "new_path",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "module_path"
+                              }
+                            },
+                            {
+                              "type": "FIELD",
+                              "name": "new_version",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "version"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SEQ",
+                          "members": [
+                            {
+                              "type": "REPEAT",
+                              "content": {
+                                "type": "FIELD",
+                                "name": "issue",
+                                "content": {
+                                  "type": "ALIAS",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "_extra_issue"
+                                  },
+                                  "named": true,
+                                  "value": "syntax_issue"
+                                }
+                              }
+                            },
+                            {
+                              "type": "FIELD",
+                              "name": "issue",
+                              "content": {
+                                "type": "ALIAS",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "_unfinished_extra_issue"
+                                },
+                                "named": true,
+                                "value": "syntax_issue"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BLANK"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "new_path",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "module_path"
+                      }
+                    },
+                    {
+                      "type": "FIELD",
+                      "name": "issue",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_unfinished_missing_version_issue"
+                        },
+                        "named": true,
+                        "value": "syntax_issue"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "FIELD",
+                  "name": "issue",
+                  "content": {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_unfinished_missing_replacement_issue"
+                    },
+                    "named": true,
+                    "value": "syntax_issue"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "block_replace_spec": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "issue",
+              "content": {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_omitted_path_issue"
+                },
+                "named": true,
+                "value": "syntax_issue"
+              }
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_arrow"
+              },
+              "named": false,
+              "value": "=>"
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
                   "type": "CHOICE",
                   "members": [
                     {
                       "type": "SEQ",
                       "members": [
                         {
-                          "type": "SYMBOL",
-                          "name": "_local"
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SEQ",
+                              "members": [
+                                {
+                                  "type": "SYMBOL",
+                                  "name": "_local"
+                                },
+                                {
+                                  "type": "FIELD",
+                                  "name": "new_path",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "file_path"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
                         },
                         {
-                          "type": "FIELD",
-                          "name": "new_path",
+                          "type": "REPEAT",
                           "content": {
-                            "type": "SYMBOL",
-                            "name": "file_path"
+                            "type": "FIELD",
+                            "name": "issue",
+                            "content": {
+                              "type": "ALIAS",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "_extra_issue"
+                              },
+                              "named": true,
+                              "value": "syntax_issue"
+                            }
                           }
                         }
                       ]
@@ -3817,12 +3176,38 @@
                           "type": "CHOICE",
                           "members": [
                             {
-                              "type": "FIELD",
-                              "name": "new_version",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "version"
-                              }
+                              "type": "SEQ",
+                              "members": [
+                                {
+                                  "type": "CHOICE",
+                                  "members": [
+                                    {
+                                      "type": "FIELD",
+                                      "name": "new_version",
+                                      "content": {
+                                        "type": "SYMBOL",
+                                        "name": "version"
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "REPEAT",
+                                  "content": {
+                                    "type": "FIELD",
+                                    "name": "issue",
+                                    "content": {
+                                      "type": "ALIAS",
+                                      "content": {
+                                        "type": "SYMBOL",
+                                        "name": "_extra_issue"
+                                      },
+                                      "named": true,
+                                      "value": "syntax_issue"
+                                    }
+                                  }
+                                }
+                              ]
                             },
                             {
                               "type": "CHOICE",
@@ -3862,6 +3247,447 @@
                   ]
                 },
                 {
+                  "type": "FIELD",
+                  "name": "issue",
+                  "content": {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_missing_replacement_issue"
+                    },
+                    "named": true,
+                    "value": "syntax_issue"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "old_path",
+              "content": {
+                "type": "SYMBOL",
+                "name": "module_path"
+              }
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "old_version",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "version"
+                      }
+                    },
+                    {
+                      "type": "REPEAT",
+                      "content": {
+                        "type": "FIELD",
+                        "name": "issue",
+                        "content": {
+                          "type": "ALIAS",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_extra_issue"
+                          },
+                          "named": true,
+                          "value": "syntax_issue"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_replace_arrow"
+                    },
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SEQ",
+                              "members": [
+                                {
+                                  "type": "CHOICE",
+                                  "members": [
+                                    {
+                                      "type": "SEQ",
+                                      "members": [
+                                        {
+                                          "type": "SYMBOL",
+                                          "name": "_local"
+                                        },
+                                        {
+                                          "type": "FIELD",
+                                          "name": "new_path",
+                                          "content": {
+                                            "type": "SYMBOL",
+                                            "name": "file_path"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "REPEAT",
+                                  "content": {
+                                    "type": "FIELD",
+                                    "name": "issue",
+                                    "content": {
+                                      "type": "ALIAS",
+                                      "content": {
+                                        "type": "SYMBOL",
+                                        "name": "_extra_issue"
+                                      },
+                                      "named": true,
+                                      "value": "syntax_issue"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "SEQ",
+                              "members": [
+                                {
+                                  "type": "FIELD",
+                                  "name": "new_path",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "module_path"
+                                  }
+                                },
+                                {
+                                  "type": "CHOICE",
+                                  "members": [
+                                    {
+                                      "type": "SEQ",
+                                      "members": [
+                                        {
+                                          "type": "CHOICE",
+                                          "members": [
+                                            {
+                                              "type": "FIELD",
+                                              "name": "new_version",
+                                              "content": {
+                                                "type": "SYMBOL",
+                                                "name": "version"
+                                              }
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "REPEAT",
+                                          "content": {
+                                            "type": "FIELD",
+                                            "name": "issue",
+                                            "content": {
+                                              "type": "ALIAS",
+                                              "content": {
+                                                "type": "SYMBOL",
+                                                "name": "_extra_issue"
+                                              },
+                                              "named": true,
+                                              "value": "syntax_issue"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "CHOICE",
+                                      "members": [
+                                        {
+                                          "type": "FIELD",
+                                          "name": "issue",
+                                          "content": {
+                                            "type": "ALIAS",
+                                            "content": {
+                                              "type": "SYMBOL",
+                                              "name": "_missing_version_issue"
+                                            },
+                                            "named": true,
+                                            "value": "syntax_issue"
+                                          }
+                                        },
+                                        {
+                                          "type": "FIELD",
+                                          "name": "issue",
+                                          "content": {
+                                            "type": "ALIAS",
+                                            "content": {
+                                              "type": "SYMBOL",
+                                              "name": "_unfinished_missing_version_issue"
+                                            },
+                                            "named": true,
+                                            "value": "syntax_issue"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "FIELD",
+                              "name": "issue",
+                              "content": {
+                                "type": "ALIAS",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "_missing_replacement_issue"
+                                },
+                                "named": true,
+                                "value": "syntax_issue"
+                              }
+                            },
+                            {
+                              "type": "FIELD",
+                              "name": "issue",
+                              "content": {
+                                "type": "ALIAS",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "_unfinished_missing_replacement_issue"
+                                },
+                                "named": true,
+                                "value": "syntax_issue"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "issue",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_invalid_arrow_issue"
+                        },
+                        "named": true,
+                        "value": "syntax_issue"
+                      }
+                    },
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SEQ",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "_word_end"
+                            },
+                            {
+                              "type": "CHOICE",
+                              "members": [
+                                {
+                                  "type": "CHOICE",
+                                  "members": [
+                                    {
+                                      "type": "SEQ",
+                                      "members": [
+                                        {
+                                          "type": "CHOICE",
+                                          "members": [
+                                            {
+                                              "type": "SEQ",
+                                              "members": [
+                                                {
+                                                  "type": "SYMBOL",
+                                                  "name": "_local"
+                                                },
+                                                {
+                                                  "type": "FIELD",
+                                                  "name": "new_path",
+                                                  "content": {
+                                                    "type": "SYMBOL",
+                                                    "name": "file_path"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "REPEAT",
+                                          "content": {
+                                            "type": "FIELD",
+                                            "name": "issue",
+                                            "content": {
+                                              "type": "ALIAS",
+                                              "content": {
+                                                "type": "SYMBOL",
+                                                "name": "_extra_issue"
+                                              },
+                                              "named": true,
+                                              "value": "syntax_issue"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "SEQ",
+                                      "members": [
+                                        {
+                                          "type": "FIELD",
+                                          "name": "new_path",
+                                          "content": {
+                                            "type": "SYMBOL",
+                                            "name": "module_path"
+                                          }
+                                        },
+                                        {
+                                          "type": "CHOICE",
+                                          "members": [
+                                            {
+                                              "type": "SEQ",
+                                              "members": [
+                                                {
+                                                  "type": "CHOICE",
+                                                  "members": [
+                                                    {
+                                                      "type": "FIELD",
+                                                      "name": "new_version",
+                                                      "content": {
+                                                        "type": "SYMBOL",
+                                                        "name": "version"
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "REPEAT",
+                                                  "content": {
+                                                    "type": "FIELD",
+                                                    "name": "issue",
+                                                    "content": {
+                                                      "type": "ALIAS",
+                                                      "content": {
+                                                        "type": "SYMBOL",
+                                                        "name": "_extra_issue"
+                                                      },
+                                                      "named": true,
+                                                      "value": "syntax_issue"
+                                                    }
+                                                  }
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "CHOICE",
+                                              "members": [
+                                                {
+                                                  "type": "FIELD",
+                                                  "name": "issue",
+                                                  "content": {
+                                                    "type": "ALIAS",
+                                                    "content": {
+                                                      "type": "SYMBOL",
+                                                      "name": "_missing_version_issue"
+                                                    },
+                                                    "named": true,
+                                                    "value": "syntax_issue"
+                                                  }
+                                                },
+                                                {
+                                                  "type": "FIELD",
+                                                  "name": "issue",
+                                                  "content": {
+                                                    "type": "ALIAS",
+                                                    "content": {
+                                                      "type": "SYMBOL",
+                                                      "name": "_unfinished_missing_version_issue"
+                                                    },
+                                                    "named": true,
+                                                    "value": "syntax_issue"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BLANK"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "_stray_end"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "issue",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_unfinished_invalid_arrow_issue"
+                        },
+                        "named": true,
+                        "value": "syntax_issue"
+                      }
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_word_end"
+                    }
+                  ]
+                },
+                {
                   "type": "CHOICE",
                   "members": [
                     {
@@ -3871,7 +3697,7 @@
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
-                          "name": "_missing_replacement_issue"
+                          "name": "_missing_arrow_issue"
                         },
                         "named": true,
                         "value": "syntax_issue"
@@ -3884,11 +3710,105 @@
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
-                          "name": "_unfinished_missing_replacement_issue"
+                          "name": "_unfinished_missing_arrow_issue"
                         },
                         "named": true,
                         "value": "syntax_issue"
                       }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "issue",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_unfinished_omitted_path_issue"
+                        },
+                        "named": true,
+                        "value": "syntax_issue"
+                      }
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_arrow"
+                      },
+                      "named": false,
+                      "value": "=>"
+                    }
+                  ]
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "old_path",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "module_path"
+                      }
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_unfinished_omitted_version"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_arrow"
+                      },
+                      "named": false,
+                      "value": "=>"
+                    },
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "FIELD",
+                          "name": "issue",
+                          "content": {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_omitted_space_issue"
+                            },
+                            "named": true,
+                            "value": "syntax_issue"
+                          }
+                        },
+                        {
+                          "type": "FIELD",
+                          "name": "issue",
+                          "content": {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_unfinished_omitted_space_issue"
+                            },
+                            "named": true,
+                            "value": "syntax_issue"
+                          }
+                        }
+                      ]
                     }
                   ]
                 }
@@ -3898,20 +3818,133 @@
               "type": "CHOICE",
               "members": [
                 {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SEQ",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "_local"
+                            },
+                            {
+                              "type": "FIELD",
+                              "name": "new_path",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "file_path"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "SEQ",
+                          "members": [
+                            {
+                              "type": "FIELD",
+                              "name": "new_path",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "module_path"
+                              }
+                            },
+                            {
+                              "type": "FIELD",
+                              "name": "new_version",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "version"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SEQ",
+                          "members": [
+                            {
+                              "type": "REPEAT",
+                              "content": {
+                                "type": "FIELD",
+                                "name": "issue",
+                                "content": {
+                                  "type": "ALIAS",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "_extra_issue"
+                                  },
+                                  "named": true,
+                                  "value": "syntax_issue"
+                                }
+                              }
+                            },
+                            {
+                              "type": "FIELD",
+                              "name": "issue",
+                              "content": {
+                                "type": "ALIAS",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "_unfinished_extra_issue"
+                                },
+                                "named": true,
+                                "value": "syntax_issue"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BLANK"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "new_path",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "module_path"
+                      }
+                    },
+                    {
+                      "type": "FIELD",
+                      "name": "issue",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_unfinished_missing_version_issue"
+                        },
+                        "named": true,
+                        "value": "syntax_issue"
+                      }
+                    }
+                  ]
+                },
+                {
                   "type": "FIELD",
                   "name": "issue",
                   "content": {
                     "type": "ALIAS",
                     "content": {
                       "type": "SYMBOL",
-                      "name": "_unfinished_extra_issue"
+                      "name": "_unfinished_missing_replacement_issue"
                     },
                     "named": true,
                     "value": "syntax_issue"
                   }
-                },
-                {
-                  "type": "BLANK"
                 }
               ]
             }
@@ -4191,49 +4224,110 @@
       }
     },
     "_damaged_name": {
-      "type": "SEQ",
+      "type": "CHOICE",
       "members": [
         {
-          "type": "REPEAT1",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "identifier_text"
-              },
-              {
-                "type": "FIELD",
-                "name": "issue",
-                "content": {
-                  "type": "ALIAS",
-                  "content": {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "REPEAT1",
+              "content": {
+                "type": "CHOICE",
+                "members": [
+                  {
                     "type": "SYMBOL",
-                    "name": "_invalid_encoding_issue"
+                    "name": "identifier_text"
                   },
-                  "named": true,
-                  "value": "syntax_issue"
-                }
-              },
-              {
-                "type": "FIELD",
-                "name": "issue",
-                "content": {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_invalid_character_issue"
+                  {
+                    "type": "FIELD",
+                    "name": "issue",
+                    "content": {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_invalid_encoding_issue"
+                      },
+                      "named": true,
+                      "value": "syntax_issue"
+                    }
                   },
-                  "named": true,
-                  "value": "syntax_issue"
-                }
+                  {
+                    "type": "FIELD",
+                    "name": "issue",
+                    "content": {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_invalid_character_issue"
+                      },
+                      "named": true,
+                      "value": "syntax_issue"
+                    }
+                  }
+                ]
               }
-            ]
-          }
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_stray_end"
+            }
+          ]
         },
         {
-          "type": "SYMBOL",
-          "name": "_word_end"
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_release_text"
+              },
+              "named": true,
+              "value": "identifier_text"
+            },
+            {
+              "type": "REPEAT1",
+              "content": {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "identifier_text"
+                  },
+                  {
+                    "type": "FIELD",
+                    "name": "issue",
+                    "content": {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_invalid_encoding_issue"
+                      },
+                      "named": true,
+                      "value": "syntax_issue"
+                    }
+                  },
+                  {
+                    "type": "FIELD",
+                    "name": "issue",
+                    "content": {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_invalid_character_issue"
+                      },
+                      "named": true,
+                      "value": "syntax_issue"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_word_end"
+            }
+          ]
         }
       ]
     },
@@ -5547,8 +5641,8 @@
   },
   "extras": [
     {
-      "type": "SYMBOL",
-      "name": "_space"
+      "type": "PATTERN",
+      "value": "[ \\t\\r]"
     }
   ],
   "conflicts": [],
@@ -5576,7 +5670,11 @@
     },
     {
       "type": "SYMBOL",
-      "name": "_space"
+      "name": "_leading_space"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_line_end"
     },
     {
       "type": "SYMBOL",
@@ -5601,6 +5699,10 @@
     {
       "type": "SYMBOL",
       "name": "toolchain_name"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_release_text"
     },
     {
       "type": "SYMBOL",

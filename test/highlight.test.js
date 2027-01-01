@@ -90,7 +90,7 @@ test("A keyword inside a use block is a directory even after an unclosed string"
           ["punctuation.bracket", "("],
           ["", "\n  "],
           ["punctuation.delimiter", '"'],
-          ["string", "a//b"],
+          ["string.special.path", "a//b"],
           ["string.escape", "\\x61"],
           ...(source[head.length] === '"'
             ? [["punctuation.delimiter", '"']]
@@ -129,6 +129,21 @@ test("Paths use their declared role on each side of the replacement arrow", () =
     ["operator", "=>"],
     ["string.special.path", "../b"],
     ["comment", "//local"],
+    ["", "\n"],
+    ["keyword.directive", "replace"],
+    ["", " "],
+    ["punctuation.delimiter", '"'],
+    ["module", "a"],
+    ["punctuation.delimiter", '"'],
+    ["operator", "=>"],
+    ["", " "],
+    ["punctuation.delimiter", '"'],
+    ["module", "b"],
+    ["punctuation.delimiter", '"'],
+    ["", " "],
+    ["punctuation.delimiter", '"'],
+    ["string.special", "v1"],
+    ["punctuation.delimiter", '"'],
   ]);
 });
 

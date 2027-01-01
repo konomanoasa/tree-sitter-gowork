@@ -666,21 +666,39 @@ test("A directory can become the source version until an extra word rules out th
 });
 
 test("A word that touches an arrow becomes the source version once another arrow follows", () => {
-  for (const { target, outcome, damage } of [
-    { target: "./loca", outcome: "incomplete_syntax", damage: [] },
+  for (const { target, extras, outcome, damage } of [
+    { target: "./loca", extras: [], outcome: "incomplete_syntax", damage: [] },
     {
       target: '"./loca"',
+      extras: [],
       outcome: "invalid_syntax",
       damage: ["invalid_quote", "invalid_quote"],
     },
+    {
+      target: '"./loca"',
+      extras: ['"x"', '"y"'],
+      outcome: "invalid_syntax",
+      damage: [
+        "invalid_quote",
+        "invalid_quote",
+        "invalid_quote",
+        "invalid_quote",
+      ],
+    },
   ]) {
-    const initial = `replace a =>${target}`;
+    const word = `=>${target}${extras.join("")}`;
+    const initial = `replace a ${word}`;
     const startIndex = initial.length;
+    const unexpected = extras.map(() => [
+      "invalid_syntax",
+      "unexpected_argument",
+    ]);
     const expected = [
-      [[outcome, "missing_space"]],
-      [["invalid_syntax", "missing_space"]],
+      [[outcome, "missing_space"], ...unexpected],
+      [["invalid_syntax", "missing_space"], ...unexpected],
       [
         [outcome, "missing_space"],
+        ...unexpected,
         ["incomplete_syntax", "unexpected_argument"],
       ],
       damage.map((reason) => ["invalid_syntax", reason]),
@@ -700,7 +718,7 @@ test("A word that touches an arrow becomes the source version once another arrow
           ["old_version", "new_path"].map(
             (field) => spec.childForFieldName(field)?.text,
           ),
-          completed ? [`=>${target}`, "./b"] : [undefined, target],
+          completed ? [word, "./b"] : [undefined, target],
           source,
         );
         assert.deepEqual(

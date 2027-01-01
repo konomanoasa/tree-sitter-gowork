@@ -5,14 +5,14 @@
 typedef struct {
   TSLexer lexer;
   const wchar_t *input;
-  size_t offset, end;
+  size_t offset, start, end;
 } MockLexer;
 
 static void mock_advance(TSLexer *lexer, bool skip) {
-  (void)skip;
   MockLexer *mock = (MockLexer *)lexer;
   assert(mock->input[mock->offset] != '\0');
   lexer->lookahead = mock->input[++mock->offset];
+  if (skip) mock->start = mock->offset;
 }
 
 static void mock_mark_end(TSLexer *lexer) {
@@ -125,11 +125,34 @@ static void a_name_longer_than_every_keyword_remains_one_word(void) {
   assert(mock.end == 19 && mock.offset == 19);
 }
 
-static void a_position_without_words_never_reads_the_rest_of_the_line(void) {
-  MockLexer mock = source(L"6d\\x6d\\x6d");
-  bool valid[TOKEN_COUNT] = {[SPACE] = true};
-  assert(!tree_sitter_gowork_external_scanner_scan(NULL, &mock.lexer, valid));
-  assert(mock.offset <= 1);
+static void only_the_first_blanks_of_the_source_are_a_token(void) {
+  bool valid[TOKEN_COUNT] = {
+    [LEADING_SPACE] = true,
+    [KW_USE] = true,
+    [UNKNOWN_DIRECTIVE] = true,
+    [IDENTIFIER_TEXT] = true
+  };
+  MockLexer mock = source(L" \tuse x");
+  assert(tree_sitter_gowork_external_scanner_scan(NULL, &mock.lexer, valid));
+  assert(mock.lexer.result_symbol == LEADING_SPACE);
+  assert(mock.start == 0 && mock.end == 2);
+  valid[LEADING_SPACE] = false;
+  mock = source(L" \tuse x");
+  assert(tree_sitter_gowork_external_scanner_scan(NULL, &mock.lexer, valid));
+  assert(mock.lexer.result_symbol == KW_USE);
+  assert(mock.start == 2 && mock.end == 5);
+}
+
+static void a_line_ends_with_its_line_feed_or_with_nothing_at_eof(void) {
+  const bool valid[TOKEN_COUNT] = {[LINE_END] = true, [COMMENT_PREFIX] = true};
+  MockLexer mock = source(L" \r\nx");
+  assert(tree_sitter_gowork_external_scanner_scan(NULL, &mock.lexer, valid));
+  assert(mock.lexer.result_symbol == LINE_END);
+  assert(mock.start == 2 && mock.end == 3);
+  mock = source(L" \t");
+  assert(tree_sitter_gowork_external_scanner_scan(NULL, &mock.lexer, valid));
+  assert(mock.lexer.result_symbol == LINE_END);
+  assert(mock.start == 2 && mock.end == 2);
 }
 
 static void missing_path_can_only_be_emitted_before_the_argument(void) {
@@ -253,7 +276,8 @@ int main(void) {
   a_final_slash_is_a_path_in_an_argument_slot();
   numeric_escape_leaves_the_digits_for_the_grammar();
   a_name_longer_than_every_keyword_remains_one_word();
-  a_position_without_words_never_reads_the_rest_of_the_line();
+  only_the_first_blanks_of_the_source_are_a_token();
+  a_line_ends_with_its_line_feed_or_with_nothing_at_eof();
   missing_path_can_only_be_emitted_before_the_argument();
   word_lookahead_distinguishes_split_and_isolated_surrogates();
   error_recovery_never_inserts_a_zero_width_token();

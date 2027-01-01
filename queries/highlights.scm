@@ -16,17 +16,23 @@
 
 (comment_text) @comment
 
+(string_text) @string
+
 (module_path
-  (identifier
-    (identifier_text) @module))
+  (_
+    [
+      (identifier_text)
+      (string_text)
+    ] @module))
 
 "\"" @punctuation.delimiter
 
 (version
-  (identifier
-    (identifier_text) @string.special))
-
-(string_text) @string
+  (_
+    [
+      (identifier_text)
+      (string_text)
+    ] @string.special))
 
 [
   (simple_escape)
@@ -46,8 +52,11 @@
 "=>" @operator
 
 (file_path
-  (identifier
-    (identifier_text) @string.special.path))
+  (_
+    [
+      (identifier_text)
+      (string_text)
+    ] @string.special.path))
 
 (decimal_digits) @number
 

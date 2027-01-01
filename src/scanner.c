@@ -164,7 +164,7 @@ static enum Token escape(TSLexer *lexer, int32_t *decoded) {
     return token;
   }
   mark(lexer, decoded);
-  if (impossible) return INVALID_ESCAPE;
+  if (impossible || decoded) return INVALID_ESCAPE;
   if (lexer->eof(lexer)) return UNFINISHED_INVALID_ESCAPE;
   return take_code_point(lexer) == -1 ? ESCAPE_PREFIX : INVALID_ESCAPE;
 }
@@ -280,9 +280,12 @@ static enum Token leading_arrow(TSLexer *lexer) {
 }
 
 static enum Token joined_word(TSLexer *lexer) {
+  const bool quoted = lexer->lookahead == '"';
   skip_word(lexer, false);
+  const bool arrow = lexer->lookahead == '=';
   if (take_arrow_start(lexer)) return LITERAL_VERSION;
-  return lexer->eof(lexer) ? UNFINISHED_OMITTED_VERSION : OMITTED_VERSION;
+  return lexer->eof(lexer) && (arrow || !quoted) ? UNFINISHED_OMITTED_VERSION
+                                                 : OMITTED_VERSION;
 }
 
 static enum Token incomplete_arrow(TSLexer *lexer, bool version) {
@@ -377,9 +380,8 @@ static enum Token word(TSLexer *lexer, const bool *valid, bool inside) {
     valid[INVALID_GO_VERSION] ||
     valid[TOOLCHAIN_NAME] ||
     valid[INVALID_SETTING];
-  const bool readable = valid[IDENTIFIER_TEXT] || valid[WORD_REST];
   const bool extra = valid[ARROW] && !valid[LITERAL_VERSION];
-  const bool stray = !readable ||
+  const bool stray = !(valid[IDENTIFIER_TEXT] || valid[WORD_REST]) ||
     extra ||
     valid[STRAY_END] ||
     valid[COMMENT_PREFIX] ||
@@ -389,26 +391,26 @@ static enum Token word(TSLexer *lexer, const bool *valid, bool inside) {
   size_t length = 0;
   enum Token piece = none;
   bool mixed = false;
+  bool release = false;
   int32_t c = 0;
   while (!valid[EQUALS] || lexer->lookahead != '=') {
     c = lexer->lookahead;
-    enum Token kind = take_character(
-      lexer,
-      !inside && piece == none,
-      stray && !(valid[TOOLCHAIN_NAME] && release_name(text, length))
-    );
+    enum Token kind =
+      take_character(lexer, !inside && piece == none, stray && !release);
     if (kind == none) break;
-    if (!readable) return none;
     if (valid[WORD_REST]) kind = WORD_REST;
     if (kind == INVALID_QUOTE && !valid[INVALID_QUOTE]) kind = IDENTIFIER_TEXT;
     if (piece == none) piece = kind;
     if (kind != piece) {
-      if (!classified || damaged(piece) || damaged(kind)) return piece;
+      if (!classified || damaged(piece) || damaged(kind))
+        return release ? RELEASE_TEXT : piece;
       mixed = true;
     }
     if (!mixed) lexer->mark_end(lexer);
-    if (length < sizeof(text))
+    if (length < sizeof(text)) {
       text[length++] = c > 0 && c < 128 ? (char)c : '?';
+      release = valid[TOOLCHAIN_NAME] && release_name(text, length);
+    }
   }
   if (piece == none) {
     const bool final_slash = lexer->eof(lexer);
@@ -430,18 +432,22 @@ static enum Token word(TSLexer *lexer, const bool *valid, bool inside) {
 }
 
 static enum Token scan_token(TSLexer *lexer, const bool *valid) {
-  const int32_t c = lexer->lookahead;
-  const bool inside = inside_word(valid);
-  lexer->mark_end(lexer);
-  if (inside ? delimiter(lexer) : line_end(lexer))
-    return boundary(valid, lexer->eof(lexer));
-  if (valid[COMMENT_TEXT] || valid[STRING_TEXT])
-    return content(lexer, valid[COMMENT_TEXT]);
-  if (blank(c)) {
+  if (valid[LEADING_SPACE] && blank(lexer->lookahead)) {
     skip_blanks(lexer);
     lexer->mark_end(lexer);
-    return SPACE;
+    return LEADING_SPACE;
   }
+  const bool inside = inside_word(valid);
+  const bool text = valid[COMMENT_TEXT] || valid[STRING_TEXT];
+  if (!inside && !text)
+    while (blank(lexer->lookahead)) lexer->advance(lexer, true);
+  lexer->mark_end(lexer);
+  if (valid[LINE_END] && line_end(lexer))
+    return lexer->eof(lexer) ? LINE_END : take(lexer, LINE_END);
+  if (inside ? delimiter(lexer) : line_end(lexer))
+    return boundary(valid, lexer->eof(lexer));
+  if (text) return content(lexer, valid[COMMENT_TEXT]);
+  const int32_t c = lexer->lookahead;
   if (valid[OMITTED_SPACE])
     return valid[UNFINISHED_OMITTED_SPACE] && c != '"'
       ? UNFINISHED_OMITTED_SPACE

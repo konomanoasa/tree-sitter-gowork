@@ -76,25 +76,23 @@ function extra($) {
   return repeat(issue($, "extra"));
 }
 
-function lineEnd($) {
+function trailingComment($) {
   return optional(choice($.comment, issue($, "unfinished_comment")));
 }
 
+function lines($, content) {
+  return repeat(
+    choice($._newline, seq(choice($.comment, content), $._line_end)),
+  );
+}
+
 function block($, item) {
-  const line = choice($.comment, seq(item, lineEnd($)));
-  const close = alias($._block_close, ")");
-  const unclosed = issue($, "unfinished_missing_block_close");
-  return seq(
-    alias($._block_open, "("),
-    choice(
-      close,
-      seq(lineEnd($), unclosed),
-      seq(
-        optional($.comment),
-        $._newline,
-        repeat(seq(optional(line), $._newline)),
-        choice(close, seq(optional(line), unclosed)),
-      ),
+  return choice(
+    seq(alias($._block_open, "("), $._block_end),
+    seq(
+      $._block_start,
+      lines($, seq(item, trailingComment($))),
+      choice($._block_end, issue($, "unfinished_missing_block_close")),
     ),
   );
 }
@@ -110,12 +108,7 @@ function directive($, name, absence, argument) {
 }
 
 function blockDirective($, name, absence, item, blockItem = item) {
-  return directive(
-    $,
-    name,
-    absence,
-    choice(item, seq(block($, blockItem), extra($))),
-  );
+  return directive($, name, absence, choice(item, block($, blockItem)));
 }
 
 function unquotedDirective($, name, absence, argument) {
@@ -154,72 +147,79 @@ function versionPart($, name, part) {
 
 function finalVersion($, name, ...misplaced) {
   return choice(
-    field(name, $.version),
+    seq(choice(field(name, $.version), ...misplaced), extra($)),
     problem($, "missing_version"),
-    ...misplaced,
   );
 }
 
 function replaceSpec($, ...misplaced) {
-  const separator = alias($._arrow, "=>");
-  const invalidArrow = problem($, "invalid_arrow");
-  const path = field("old_path", $.module_path);
+  const arrow = alias($._arrow, "=>");
+  const oldPath = field("old_path", $.module_path);
+  const newPath = field("new_path", $.module_path);
+  const directory = seq($._local, field("new_path", $.file_path));
   const target = choice(
-    seq($._local, field("new_path", $.file_path)),
-    seq(
-      field("new_path", $.module_path),
-      finalVersion($, "new_version", ...misplaced),
-    ),
-    ...misplaced,
+    seq(choice(directory, ...misplaced), extra($)),
+    seq(newPath, finalVersion($, "new_version", ...misplaced)),
   );
-  const replacement = choice(target, problem($, "missing_replacement"));
   return choice(
     seq(
-      choice(
-        seq(path, optional(seq(field("old_version", $.version), extra($)))),
-        issue($, "omitted_path"),
-      ),
+      issue($, "omitted_path"),
+      arrow,
+      choice(target, issue($, "missing_replacement")),
+    ),
+    seq(
+      oldPath,
+      optional(seq(field("old_version", $.version), extra($))),
       choice(
         seq(
-          choice(
-            seq($._replace_arrow, replacement),
-            seq(invalidArrow, $._word_end, target),
-            ...misplaced,
-          ),
-          extra($),
+          $._replace_arrow,
+          choice(target, problem($, "missing_replacement")),
         ),
-        seq(invalidArrow, choice($._word_end, $._stray_end)),
+        seq(
+          issue($, "invalid_arrow"),
+          choice(seq($._word_end, optional(target)), $._stray_end),
+        ),
+        seq(issue($, "unfinished_invalid_arrow"), $._word_end),
+        ...misplaced.map((open) => seq(open, extra($))),
         problem($, "missing_arrow"),
       ),
     ),
     seq(
       choice(
-        seq(issue($, "unfinished_omitted_path"), separator),
+        seq(issue($, "unfinished_omitted_path"), arrow),
         seq(
-          path,
+          oldPath,
           $._unfinished_omitted_version,
-          separator,
+          arrow,
           problem($, "omitted_space"),
         ),
       ),
-      replacement,
-      optional(issue($, "unfinished_extra")),
+      choice(
+        seq(
+          choice(directory, seq(newPath, field("new_version", $.version))),
+          optional(seq(extra($), issue($, "unfinished_extra"))),
+        ),
+        seq(newPath, issue($, "unfinished_missing_version")),
+        issue($, "unfinished_missing_replacement"),
+      ),
     ),
   );
 }
 
 export default grammar({
   name: "gowork",
-  extras: ($) => [$._space],
+  extras: () => [/[ \t\r]/],
   externals: ($) => [
     ...directives.map((name) => $[`_kw_${name}`]),
-    $._space,
+    $._leading_space,
+    $._line_end,
     $._go_major,
     $._go_component,
     $._go_dot,
     $.release_kind,
     $._release_number,
     $.toolchain_name,
+    $._release_text,
     $.godebug_key,
     $._equals,
     $.godebug_value,
@@ -257,10 +257,7 @@ export default grammar({
     $._error_sentinel,
   ],
   rules: {
-    go_work: ($) => {
-      const line = optional(choice($.comment, $._line));
-      return seq(repeat(seq(line, $._newline)), line);
-    },
+    go_work: ($) => seq(optional($._leading_space), lines($, $._line)),
     _newline: () => /\n/,
     _line: ($) =>
       choice(
@@ -278,9 +275,12 @@ export default grammar({
               repeat($._stray_value),
             ),
           ),
-          lineEnd($),
+          trailingComment($),
         ),
       ),
+    _block_start: ($) =>
+      seq(alias($._block_open, "("), trailingComment($), $._line_end),
+    _block_end: ($) => seq(alias($._block_close, ")"), extra($)),
     comment: ($) =>
       seq("//", repeat(choice($.comment_text, issue($, "invalid_encoding")))),
     go_directive: ($) =>
@@ -404,8 +404,13 @@ export default grammar({
     open_identifier: ($) => alias($._stray_open, $.identifier_text),
     _word_pieces: ($) =>
       pieces($, ["invalid_encoding", "invalid_character", "invalid_quote"]),
-    _damaged_name: ($) =>
-      seq(pieces($, ["invalid_encoding", "invalid_character"]), $._word_end),
+    _damaged_name: ($) => {
+      const rest = pieces($, ["invalid_encoding", "invalid_character"]);
+      return choice(
+        seq(rest, $._stray_end),
+        seq(alias($._release_text, $.identifier_text), rest, $._word_end),
+      );
+    },
     interpreted_string: ($) =>
       seq(
         '"',

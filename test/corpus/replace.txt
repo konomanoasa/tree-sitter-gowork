@@ -446,6 +446,30 @@ replace f => ( )
               (identifier_text))))))))
 
 ==================
+Only the misplaced opening parenthesis is invalid at the end of a replacement
+:cst
+==================
+replace a => b (
+---
+
+0:0  - 0:16   go_work
+0:0  - 0:16     replace_directive
+0:0  - 0:7        "replace"
+0:8  - 0:16       spec: replace_spec
+0:8  - 0:9          old_path: module_path
+0:8  - 0:9            identifier
+0:8  - 0:9              identifier_text `a`
+0:10 - 0:12         "=>"
+0:13 - 0:14         new_path: module_path
+0:13 - 0:14           identifier
+0:13 - 0:14             identifier_text `b`
+0:15 - 0:16         issue: syntax_issue
+0:15 - 0:16           invalid_syntax
+0:15 - 0:16             unexpected_argument
+0:15 - 0:16               identifier
+0:15 - 0:16                 identifier_text `(`
+
+==================
 A parenthesis before a line comment is misplaced but a final slash is its version
 ==================
 replace a => ( // open
@@ -533,6 +557,45 @@ replace a =
       issue: (syntax_issue
         (incomplete_syntax
           (invalid_arrow))))))
+
+==================
+A word that starts with an equals sign fills the path or the version
+:cst
+==================
+replace =
+replace a ="b" => ./c
+---
+
+0:0  - 1:21   go_work
+0:0  - 0:9      replace_directive
+0:0  - 0:7        "replace"
+0:8  - 0:9        spec: replace_spec
+0:8  - 0:9          old_path: module_path
+0:8  - 0:9            identifier
+0:8  - 0:9              identifier_text `=`
+0:9  - 0:9          issue: syntax_issue
+0:9  - 0:9            invalid_syntax
+0:9  - 0:9              missing_arrow
+1:0  - 1:21     replace_directive
+1:0  - 1:7        "replace"
+1:8  - 1:21       spec: replace_spec
+1:8  - 1:9          old_path: module_path
+1:8  - 1:9            identifier
+1:8  - 1:9              identifier_text `a`
+1:10 - 1:14         old_version: version
+1:10 - 1:14           identifier
+1:10 - 1:11             identifier_text `=`
+1:11 - 1:12             issue: syntax_issue
+1:11 - 1:12               invalid_syntax
+1:11 - 1:12                 invalid_quote `\"`
+1:12 - 1:13             identifier_text `b`
+1:13 - 1:14             issue: syntax_issue
+1:13 - 1:14               invalid_syntax
+1:13 - 1:14                 invalid_quote `\"`
+1:15 - 1:17         "=>"
+1:18 - 1:21         new_path: file_path
+1:18 - 1:21           identifier
+1:18 - 1:21             identifier_text `./c`
 
 ==================
 A target keeps its role after an invalid arrow
@@ -896,6 +959,62 @@ d => ( // note
           (missing_version))))
     (comment
       (comment_text))))
+
+==================
+A truncated escape hides neither the closing quote nor the end of the line
+:cst
+==================
+replace => "\x" => ../b
+replace => "\4
+" => c
+---
+
+0:0  - 2:6    go_work
+0:0  - 0:23     replace_directive
+0:0  - 0:7        "replace"
+0:8  - 0:23       spec: replace_spec
+0:8  - 0:10         old_path: module_path
+0:8  - 0:10           identifier
+0:8  - 0:10             identifier_text `=>`
+0:11 - 0:15         old_version: version
+0:11 - 0:15           interpreted_string
+0:11 - 0:12             "\""
+0:12 - 0:14             issue: syntax_issue
+0:12 - 0:14               invalid_syntax
+0:12 - 0:14                 invalid_escape `\\x`
+0:14 - 0:15             "\""
+0:16 - 0:18         "=>"
+0:19 - 0:23         new_path: file_path
+0:19 - 0:23           identifier
+0:19 - 0:23             identifier_text `../b`
+1:0  - 1:14     replace_directive
+1:0  - 1:7        "replace"
+1:8  - 1:14       spec: replace_spec
+1:8  - 1:8          issue: syntax_issue
+1:8  - 1:8            invalid_syntax
+1:8  - 1:8              missing_module_path
+1:8  - 1:10         "=>"
+1:11 - 1:14         new_path: module_path
+1:11 - 1:14           interpreted_string
+1:11 - 1:12             "\""
+1:12 - 1:14             issue: syntax_issue
+1:12 - 1:14               invalid_syntax
+1:12 - 1:14                 invalid_escape `\\4`
+1:14 - 1:14             issue: syntax_issue
+1:14 - 1:14               invalid_syntax
+1:14 - 1:14                 missing_quote
+1:14 - 1:14         issue: syntax_issue
+1:14 - 1:14           invalid_syntax
+1:14 - 1:14             missing_version
+2:0  - 2:6      issue: syntax_issue
+2:0  - 2:6        invalid_syntax
+2:0  - 2:6          unknown_directive
+2:0  - 2:6            interpreted_string
+2:0  - 2:1              "\""
+2:1  - 2:6              string_text ` => c`
+2:6  - 2:6              issue: syntax_issue
+2:6  - 2:6                incomplete_syntax
+2:6  - 2:6                  missing_quote
 
 ==================
 A pair of parentheses at EOF can still supply the source version
